@@ -187,7 +187,7 @@ jobs:
             @PluginMethod public void ensureFolderStructure(PluginCall call) {
               try {
                 android.content.ContentResolver resolver=getContext().getContentResolver();
-                String[] folders=new String[]{"Backup/Automatic","Backup/Manual","Shop Documents","Credit Bills","Debits","Credits","Reports","Document","Bills","Payments"};
+                String[] folders=new String[]{"Backup","Shop Documents","Credit Bills","Debits","Credits","Reports","Document","Bills","Payments"};
                 for(String folder:folders){
                   String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"+folder;
                   String marker="Folder Info.txt";
@@ -212,7 +212,7 @@ jobs:
                 Constraints constraints=new Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED).build();
                 PeriodicWorkRequest dailyWork=new PeriodicWorkRequest.Builder(DailyKhataBackupWorker.class,24,TimeUnit.HOURS).setConstraints(constraints).build();
                 WorkManager.getInstance(getContext()).enqueueUniquePeriodicWork("daily-khata-automatic-backup",ExistingPeriodicWorkPolicy.KEEP,dailyWork);
-                JSObject result=new JSObject();result.put("created",true);result.put("scheduled",true);result.put("path","Downloads/Daily Khata Book/Backup/Automatic, Backup/Manual, Shop Documents, Credit Bills, Debits, Credits, Reports (legacy Document, Bills and Payments retained)");call.resolve(result);
+                JSObject result=new JSObject();result.put("created",true);result.put("scheduled",true);result.put("path","Downloads/Daily Khata Book/Backup, Shop Documents, Credit Bills, Debits, Credits, Reports (legacy Document, Bills and Payments retained)");call.resolve(result);
               } catch(Exception e){call.reject("Could not create Daily Khata Book folders",e);}
             }
             @PluginMethod public void ensureCustomerFolders(PluginCall call) {
@@ -257,9 +257,9 @@ jobs:
             @PluginMethod public void saveToDownloads(PluginCall call) {
               String filename=call.getString("filename","automatic-backup.json");
               String content=call.getString("content");
-              String backupFolder=call.getString("folder","Backup/Automatic");
+              String backupFolder=call.getString("folder","Backup");
               if(content==null){call.reject("Backup content is missing");return;}
-              if(!"Backup/Automatic".equals(backupFolder)&&!"Backup/Manual".equals(backupFolder)){call.reject("Invalid backup destination");return;}
+              if(!"Backup".equals(backupFolder)){call.reject("Invalid backup destination");return;}
               if(Build.VERSION.SDK_INT<29){call.reject("Public Downloads backup requires Android 10 or later");return;}
               try {
                 String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"+backupFolder;
@@ -338,7 +338,7 @@ jobs:
               try {
                 com.getcapacitor.JSArray files=new com.getcapacitor.JSArray();
                 android.content.ContentResolver resolver=getContext().getContentResolver();
-                String[] folders=new String[]{"Backup/Automatic/","Backup/Manual/"};
+                String[] folders=new String[]{"Backup/","Backup/Automatic/","Backup/Manual/"};
                 for(String folder:folders){
                   String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"+folder;
                   String selection=MediaStore.MediaColumns.RELATIVE_PATH+"=?";
@@ -356,8 +356,8 @@ jobs:
             }
             @PluginMethod public void readBackupFile(PluginCall call) {
               String filename=call.getString("filename");
-              String folder=call.getString("folder","Backup/Automatic");
-              if(filename==null||filename.contains("/")||filename.contains("\\")||(!"Backup/Automatic".equals(folder)&&!"Backup/Manual".equals(folder))){call.reject("Invalid backup file selection");return;}
+              String folder=call.getString("folder","Backup");
+              if(filename==null||filename.contains("/")||filename.contains("\\")||(!"Backup".equals(folder)&&!"Backup/Automatic".equals(folder)&&!"Backup/Manual".equals(folder))){call.reject("Invalid backup file selection");return;}
               try {
                 android.content.ContentResolver resolver=getContext().getContentResolver();Uri target=null;
                 String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
@@ -378,7 +378,7 @@ jobs:
                 android.content.ContentResolver resolver=getContext().getContentResolver();
                 Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
                 String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
-                String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic/"};
+                String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/"};
                 Uri target=null;
                 try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
                   if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
@@ -396,7 +396,7 @@ jobs:
                 android.content.ContentResolver resolver=getContext().getContentResolver();
                 Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
                 String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
-                String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic/"};
+                String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/"};
                 Uri target=null;
                 try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
                   if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
@@ -445,7 +445,7 @@ jobs:
                 parsed.put("backupCreatedAt",iso.format(new Date()));
                 json=parsed.toString();
                 Context context=getApplicationContext();android.content.ContentResolver resolver=context.getContentResolver();
-                String folder=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic";
+                String folder=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup";
                 String stamp=new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss",Locale.US).format(new Date());
                 writeFile(resolver,folder,"Khata-Backup-"+stamp+".json",json);
                 writeFile(resolver,folder,"automatic-backup.json",json);
