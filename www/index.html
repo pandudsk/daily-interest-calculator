@@ -986,7 +986,18 @@ $('deleteAllBtn').onclick=()=>{if(confirm(msg[lang].confirmAll)){state=blank();s
  byId('shopProfileBackdrop')?.addEventListener('click',close);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.classList.contains('hidden'))close();});
  byId('sendTransferBtn')?.addEventListener('click',()=>byId('backupBtn')?.click());
- byId('receiveTransferBtn')?.addEventListener('click',()=>byId('restoreFile')?.click());
+ byId('receiveTransferBtn')?.addEventListener('click',async()=>{
+  const button=byId('receiveTransferBtn');
+  if(button)button.disabled=true;
+  try{
+   if(!window.NativeBackupDownloads?.openQuickShareReceiver)throw new Error('Quick Share receiver bridge is unavailable. Please install the latest Android build.');
+   await window.NativeBackupDownloads.openQuickShareReceiver();
+   toast('Quick Share settings opened. Receive the backup there, then return here and tap Receive again to select and restore it.');
+  }catch(error){
+   console.error('Open Quick Share receive settings failed:',error);
+   toast(error?.message||'Could not open Quick Share. Open it from Android Quick Settings.');
+  }finally{if(button)button.disabled=false;}
+ });
  byId('openKhataFolderBtn')?.addEventListener('click',async()=>{
   const button=byId('openKhataFolderBtn');
   if(button)button.disabled=true;
