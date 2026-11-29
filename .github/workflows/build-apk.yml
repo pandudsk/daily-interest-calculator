@@ -184,6 +184,25 @@ jobs:
                 call.reject("Could not open Daily Khata Book in Android File Manager", e);
               }
             }
+            @PluginMethod public void openQuickShareReceiver(PluginCall call) {
+              try {
+                android.content.Intent intent = new android.content.Intent("android.settings.NEARBY_SHARING_SETTINGS");
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                android.content.pm.PackageManager pm = getContext().getPackageManager();
+                if (intent.resolveActivity(pm) == null) {
+                  intent = new android.content.Intent(android.provider.Settings.ACTION_SETTINGS);
+                  intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                }
+                if (intent.resolveActivity(pm) == null) throw new Exception("Android Settings is unavailable on this device.");
+                getActivity().startActivity(intent);
+                JSObject result = new JSObject();
+                result.put("opened", true);
+                result.put("destination", "Quick Share settings or Android Settings");
+                call.resolve(result);
+              } catch (Exception e) {
+                call.reject("Could not open Quick Share settings. Open Quick Share from Android Quick Settings.", e);
+              }
+            }
             @PluginMethod public void ensureFolderStructure(PluginCall call) {
               try {
                 android.content.ContentResolver resolver=getContext().getContentResolver();
