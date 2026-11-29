@@ -5,7 +5,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 const NativeBackupDownloads = registerPlugin('NativeBackupDownloads');
 window.NativeBackupDownloads = NativeBackupDownloads;
 const AUTO_BACKUP = 'automatic-backup.json';
-const PUBLIC_BACKUP_PATH = 'Download/Daily Khata Book/Backup/Automatic/automatic-backup.json';
+const PUBLIC_BACKUP_PATH = 'Download/Daily Khata Book/Backup/automatic-backup.json';
 
 async function shareBackup(json, filename) {
  if (!Capacitor.isNativePlatform()) throw new Error('Backup sharing is available only in the Android app.');
@@ -67,7 +67,7 @@ async function saveSafetyCopy(json, filename = AUTO_BACKUP) {
  const internalVerified=await readRaw(filename);
  if (internalVerified!==json) throw new Error('Local app-storage backup verification failed. The backup is not marked successful.');
  if (filename===AUTO_BACKUP) {
-  const publicCopy=await NativeBackupDownloads.saveToDownloads({filename:'automatic-backup.json',folder:'Backup/Automatic',content:json});
+  const publicCopy=await NativeBackupDownloads.saveToDownloads({filename:'automatic-backup.json',folder:'Backup',content:json});
   window.__dailyKhataBackupDownloadUri=publicCopy?.uri||null;
   const downloadsVerified=await readDownloadsRaw();
   if (downloadsVerified!==json) throw new Error('Phone Downloads backup could not be verified. The app-storage copy was saved, but the two-copy backup is incomplete.');
@@ -116,7 +116,7 @@ async function listBackupFiles() {
  const result=await NativeBackupDownloads.listBackupFiles();
  return Array.isArray(result?.files)?result.files:[];
 }
-async function readBackupFile(filename, folder='Backup/Automatic') {
+async function readBackupFile(filename, folder='Backup') {
  if(!Capacitor.isNativePlatform()||!NativeBackupDownloads?.readBackupFile)throw new Error('Backup archive is unavailable on this device.');
  const result=await NativeBackupDownloads.readBackupFile({filename,folder});
  return typeof result?.content==='string'?result.content:null;
