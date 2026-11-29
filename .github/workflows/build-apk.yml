@@ -186,21 +186,20 @@ jobs:
             }
             @PluginMethod public void openQuickShareReceiver(PluginCall call) {
               try {
-                android.content.Intent intent = new android.content.Intent("android.settings.NEARBY_SHARING_SETTINGS");
+                android.content.Intent intent = new android.content.Intent("com.google.android.gms.RECEIVE_NEARBY");
+                intent.setType("*/*");
                 intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
                 android.content.pm.PackageManager pm = getContext().getPackageManager();
                 if (intent.resolveActivity(pm) == null) {
-                  intent = new android.content.Intent(android.provider.Settings.ACTION_SETTINGS);
-                  intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                  throw new Exception("Quick Share is not available on this device.");
                 }
-                if (intent.resolveActivity(pm) == null) throw new Exception("Android Settings is unavailable on this device.");
                 getActivity().startActivity(intent);
                 JSObject result = new JSObject();
                 result.put("opened", true);
-                result.put("destination", "Quick Share settings or Android Settings");
+                result.put("destination", "Quick Share receive screen");
                 call.resolve(result);
               } catch (Exception e) {
-                call.reject("Could not open Quick Share settings. Open Quick Share from Android Quick Settings.", e);
+                call.reject("Could not open the Quick Share receive screen. Check that Quick Share is available on this device.", e);
               }
             }
             @PluginMethod public void ensureFolderStructure(PluginCall call) {
