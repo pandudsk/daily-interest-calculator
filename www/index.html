@@ -610,9 +610,6 @@ function refreshLocalBackupStatus(){
 (function(){
  const toggle=document.getElementById('appLockToggle'),status=document.getElementById('appLockStatus');
  const overlay=document.getElementById('appLockOverlay'),retry=document.getElementById('appLockRetry'),message=document.getElementById('appLockMessage');
- if(!toggle||!overlay||!retry)return;
- const enabled=()=>localStorage.getItem('di_app_lock_enabled')==='1';
- let authenticating=false,unlockedThisSession=false;
  let externalPickerPending=false,pickerReturnGraceUntil=0,pickerPendingTimer=0;
  window.__dailyKhataOpenPicker=function(inputId){
   const input=document.getElementById(inputId);if(!input)return false;
@@ -621,6 +618,9 @@ function refreshLocalBackupStatus(){
   pickerPendingTimer=setTimeout(()=>{externalPickerPending=false;pickerPendingTimer=0;},120000);
   try{input.value='';input.click();return true;}catch(error){externalPickerPending=false;if(pickerPendingTimer)clearTimeout(pickerPendingTimer);pickerPendingTimer=0;console.error('Android file picker could not be opened',error);return false;}
  };
+ if(!toggle||!overlay||!retry)return;
+ const enabled=()=>localStorage.getItem('di_app_lock_enabled')==='1';
+ let authenticating=false,unlockedThisSession=false;
  function isPickerReturn(){
   const now=Date.now();
   if(externalPickerPending){
@@ -999,7 +999,17 @@ $('deleteAllBtn').onclick=()=>{if(confirm(msg[lang].confirmAll)){state=blank();s
  byId('closeShopProfileOverlay')?.addEventListener('click',close);
  byId('shopProfileBackdrop')?.addEventListener('click',close);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.classList.contains('hidden'))close();});
- byId('sendTransferBtn')?.addEventListener('click',()=>byId('backupBtn')?.click());
+ byId('sendTransferBtn')?.addEventListener('click',async()=>{
+  const button=byId('sendTransferBtn');if(button)button.disabled=true;
+  try{
+   if(!window.NativeBackup?.shareBackup)throw new Error('Android share service is unavailable. Please install the latest build.');
+   const data={format:'dintakurthi-daily-interest',version:3,exportedAt:new Date().toISOString(),...state,fileAttachments:await window.KhataFileStore?.exportAll?.()||[]};
+   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+   await window.NativeBackup.shareBackup(JSON.stringify(data),'Daily-Khata-Transfer-'+stamp+'.json');
+   toast('Choose Quick Share to send your Khata backup to the other phone.');
+  }catch(error){console.error('Khata transfer share failed',error);toast('Could not start data transfer. '+(error?.message||''));}
+  finally{if(button)button.disabled=false;}
+ });
  byId('receiveTransferBtn')?.addEventListener('click',async()=>{
   const button=byId('receiveTransferBtn');
   if(button)button.disabled=true;
