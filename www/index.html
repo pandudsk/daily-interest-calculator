@@ -1034,7 +1034,7 @@ $('deleteAllBtn').onclick=()=>{if(confirm(msg[lang].confirmAll)){state=blank();s
   }finally{if(button)button.disabled=false;}
  });
  const logo=byId('headerShopLogo');
- window.updateHeaderShopLogo=function(){const photo=state?.profile?.photo||'';if(logo){logo.src=photo||'assets/app-icon.png';logo.alt=photo?'Shop logo':'Daily Khata Book logo';logo.style.objectFit=photo?'cover':'contain';}const overlayLogo=byId('shopOverlayHeaderLogo'),overlayName=byId('shopOverlayHeaderName');if(overlayLogo){overlayLogo.src=photo||'assets/app-icon.png';overlayLogo.alt=photo?'Shop logo':'Daily Khata Book logo';overlayLogo.style.objectFit=photo?'cover':'contain';}if(overlayName)overlayName.textContent=state?.profile?.storeName?.trim()||'Shop Profile';};
+ window.updateHeaderShopLogo=function(){const photo=state?.profile?.photo||'';if(logo){logo.src='assets/app-icon.png';logo.alt='Daily Khata Book app icon';logo.style.objectFit='contain';}const overlayLogo=byId('shopOverlayHeaderLogo'),overlayName=byId('shopOverlayHeaderName');if(overlayLogo){overlayLogo.src=photo||'assets/app-icon.png';overlayLogo.alt=photo?'Shop logo':'Daily Khata Book logo';overlayLogo.style.objectFit=photo?'cover':'contain';}if(overlayName)overlayName.textContent=state?.profile?.storeName?.trim()||'Shop Profile';};
  window.updateHeaderShopLogo();
 })();
 
