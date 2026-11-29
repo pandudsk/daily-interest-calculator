@@ -992,7 +992,7 @@ $('deleteAllBtn').onclick=()=>{if(confirm(msg[lang].confirmAll)){state=blank();s
   try{
    if(!window.NativeBackupDownloads?.openQuickShareReceiver)throw new Error('Quick Share receiver bridge is unavailable. Please install the latest Android build.');
    await window.NativeBackupDownloads.openQuickShareReceiver();
-   toast('Quick Share settings opened. Receive the backup there, then return here and tap Receive again to select and restore it.');
+   toast('Quick Share opened. Receive the backup from your other phone.');
   }catch(error){
    console.error('Open Quick Share receive settings failed:',error);
    toast(error?.message||'Could not open Quick Share. Open it from Android Quick Settings.');
