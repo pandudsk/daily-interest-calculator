@@ -427,7 +427,7 @@ jobs:
                 android.content.ContentResolver resolver=getContext().getContentResolver();
                 Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
                 String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
-                String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/"};
+                String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic Backups/"};
                 Uri target=null;
                 try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
                   if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
@@ -586,6 +586,7 @@ jobs:
           public class MainActivity extends BridgeActivity {
             @Override public void onCreate(Bundle savedInstanceState) {
               registerPlugin(NativePrintPlugin.class);
+              registerPlugin(NativeBackupDownloadsPlugin.class);
               registerPlugin(NativeAppLockPlugin.class);
               super.onCreate(savedInstanceState);
               getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
