@@ -813,8 +813,7 @@ $('backupBtn').onclick=async()=>{
   const filename='Khata-Manual-'+stamp+'.json';
   // Keep a private pre-save safety copy without writing this manual action into Automatic.
   const saved=await window.NativeBackupDownloads.saveToDownloads({filename,folder:'Root',content:json});
-  const check=await window.NativeBackup.readBackupFile(filename,'Root');
-  if(check!==json)throw new Error('Manual backup file verification failed.');
+  if(!saved?.verified)throw new Error('Manual backup could not be verified in Downloads. Please check storage access and try again.');
   await refreshLocalBackupStatus();await loadBackupArchive();
   toast('Manual backup saved and verified in Downloads/Daily Khata Book/.');
  }catch(err){console.error('Physical backup failed',err);toast('Backup failed. '+(err?.message||''));}
