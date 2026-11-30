@@ -807,7 +807,7 @@ async function restoreBackupObject(d){
 $('backupBtn').onclick=async()=>{
  const data={format:'dintakurthi-daily-interest',version:3,exportedAt:new Date().toISOString(),...state,fileAttachments:await window.KhataFileStore?.exportAll?.()||[]};
  try{
-  if(!window.NativeBackup?.saveSafetyCopy)throw new Error('Android physical backup service is unavailable.');
+  if(!window.NativeBackupDownloads?.saveToDownloads||!window.NativeBackup?.readBackupFile)throw new Error('Manual backup service is unavailable.');
   const json=JSON.stringify(data);
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
   const filename='Khata-Manual-'+stamp+'.json';
