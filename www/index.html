@@ -926,11 +926,11 @@ $('backupBtn').onclick=async()=>{
   // Keep a private pre-save safety copy without writing this manual action into Automatic.
   const safety=await window.NativeBackup.saveSafetyCopy(json,'manual-safety-'+stamp+'.json');
   if(!safety?.verified)throw new Error('Manual backup safety copy verification did not complete.');
-  const saved=await window.NativeBackupDownloads.saveToDownloads({filename,folder:'Backup/Manual',content:json});
-  const check=await window.NativeBackup.readBackupFile(filename,'Backup/Manual');
+  const saved=await window.NativeBackupDownloads.saveToDownloads({filename,folder:'Root',content:json});
+  const check=await window.NativeBackup.readBackupFile(filename,'Root');
   if(check!==json)throw new Error('Manual backup file verification failed.');
   await refreshLocalBackupStatus();await loadBackupArchive();
-  toast('Manual backup saved and verified in Backup/Manual/.');
+  toast('Manual backup saved and verified in Downloads/Daily Khata Book/.');
  }catch(err){console.error('Physical backup failed',err);toast('Backup failed. '+(err?.message||''));}
 };
 $('restoreBtn').onclick=async()=>{
@@ -953,7 +953,7 @@ async function loadBackupArchive(){
   const entries=[];
   for(const file of files){
    try{
-    const raw=await window.NativeBackup.readBackupFile(file.name,file.folder||'Backup'),data=JSON.parse(raw||'{}');
+    const raw=await window.NativeBackup.readBackupFile(file.name,file.folder||'Root'),data=JSON.parse(raw||'{}');
     if(data.format!=='dintakurthi-daily-interest'||!Array.isArray(data.customers)||!data.settings)throw new Error('Backup structure is invalid');
     const customers=data.customers;
     const names=customers.map(c=>String(c.name||'')).filter(Boolean);
@@ -972,8 +972,8 @@ async function loadBackupArchive(){
    return sort==='date-asc'?ad-bd:bd-ad;
   });
   if(!filtered.length){host.innerHTML='<p class="muted">No matching backup files found.</p>';return;}
-  host.innerHTML=filtered.map((x,i)=>{const stamp=x.modified?new Date(Number(x.modified)*1000).toLocaleString():(x.exportedAt?new Date(x.exportedAt).toLocaleString():x.name);const customers=x.customerNames.slice(0,3).join(', ')+(x.customerNames.length>3?' +'+(x.customerNames.length-3)+' more':'');const size=(Number(x.size||0)/1024).toFixed(1)+' KB';return '<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13px;overflow-wrap:anywhere">'+escapeHtml(x.name)+'</b><span class="pill">'+(x.invalid?'Invalid':'Valid backup')+'</span></div><div class="muted" style="font-size:12px;margin-top:4px">'+escapeHtml(stamp)+' · '+escapeHtml((x.folder||'Backup').replace('Backup/',''))+' · '+size+'</div><div style="font-size:12px;margin-top:4px">Customers: '+x.customerCount+' · Transactions: '+x.transactionCount+'</div><div class="muted" style="font-size:12px;margin-top:3px;overflow-wrap:anywhere">'+escapeHtml(customers||'No customer names')+'</div><button type="button" class="secondary backup-restore-entry" data-backup-name="'+escapeHtml(x.name)+'" data-backup-folder="'+escapeHtml(x.folder||'Backup/Automatic')+'" style="margin-top:7px;padding:8px 12px" '+(x.invalid?'disabled':'')+'>Restore this backup</button></div>';}).join('');
-  host.querySelectorAll('.backup-restore-entry').forEach(btn=>btn.addEventListener('click',async()=>{try{const raw=await window.NativeBackup.readBackupFile(btn.dataset.backupName,btn.dataset.backupFolder||'Backup');await restoreBackupObject(JSON.parse(raw));}catch(error){console.error('Archive restore failed',error);toast('Restore failed: '+(error?.message||''));}}));
+  host.innerHTML=filtered.map((x,i)=>{const stamp=x.modified?new Date(Number(x.modified)*1000).toLocaleString():(x.exportedAt?new Date(x.exportedAt).toLocaleString():x.name);const customers=x.customerNames.slice(0,3).join(', ')+(x.customerNames.length>3?' +'+(x.customerNames.length-3)+' more':'');const size=(Number(x.size||0)/1024).toFixed(1)+' KB';return '<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:13px;overflow-wrap:anywhere">'+escapeHtml(x.name)+'</b><span class="pill">'+(x.invalid?'Invalid':'Valid backup')+'</span></div><div class="muted" style="font-size:12px;margin-top:4px">'+escapeHtml(stamp)+' · '+escapeHtml((x.folder==='Root'?'Daily Khata Book':(x.folder||'Backup').replace('Backup/','')))+' · '+size+'</div><div style="font-size:12px;margin-top:4px">Customers: '+x.customerCount+' · Transactions: '+x.transactionCount+'</div><div class="muted" style="font-size:12px;margin-top:3px;overflow-wrap:anywhere">'+escapeHtml(customers||'No customer names')+'</div><button type="button" class="secondary backup-restore-entry" data-backup-name="'+escapeHtml(x.name)+'" data-backup-folder="'+escapeHtml(x.folder||'Root')+'" style="margin-top:7px;padding:8px 12px" '+(x.invalid?'disabled':'')+'>Restore this backup</button></div>';}).join('');
+  host.querySelectorAll('.backup-restore-entry').forEach(btn=>btn.addEventListener('click',async()=>{try{const raw=await window.NativeBackup.readBackupFile(btn.dataset.backupName,btn.dataset.backupFolder||'Root');await restoreBackupObject(JSON.parse(raw));}catch(error){console.error('Archive restore failed',error);toast('Restore failed: '+(error?.message||''));}}));
  }catch(error){console.error('Backup archive listing failed',error);host.innerHTML='<p class="muted">Could not load backup history: '+escapeHtml(error?.message||'')+'</p>';}
 }
 ['backupDateFilter','backupCustomerFilter','backupSortMode','refreshBackupArchiveBtn'].forEach(id=>$(id)?.addEventListener(id==='refreshBackupArchiveBtn'?'click':'change',loadBackupArchive));
