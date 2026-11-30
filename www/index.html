@@ -430,21 +430,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 <details class="settings-card" id="customInterestCalculatorCard"><summary><span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16l4-5 3 2 5-7"/><circle cx="18" cy="6" r="1.5"/></svg></span><span class="settings-heading"><b>Custom Interest Calculator</b><small>Calculate interest separately without changing customer accounts</small></span><span class="settings-chevron">›</span></summary><div class="settings-content"><div class="field"><label for="customInterestPrincipal">Principal (₹)</label><input id="customInterestPrincipal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Enter principal"></div><div class="field"><label for="customInterestRate">Rate per ₹100 per month (₹)</label><input id="customInterestRate" type="number" min="0" step="0.01" inputmode="decimal" value="1.50" placeholder="e.g. 1.50"></div><div class="field"><label>Interest Type</label><div class="type-toggle custom-interest-type-toggle" role="group" aria-label="Interest type"><button type="button" id="customSimpleBtn" class="selected">Simple</button><button type="button" id="customCompoundBtn">Compound</button></div></div><div class="field"><label for="customInterestFromDate">From Date</label><input type="date" id="customInterestFromDate"></div><div class="field"><label for="customInterestToDate">To Date</label><input type="date" id="customInterestToDate"></div><div class="grid" style="margin-top:12px"><div class="field"><label>Duration (Days)</label><input id="customInterestDays" readonly placeholder="—"></div><div class="field"><label>Interest Amount (₹)</label><input id="customInterestAmount" readonly placeholder="—"></div><div class="field full"><label>Total Amount (₹)</label><input id="customInterestTotal" readonly placeholder="—"></div></div><p class="muted" id="customInterestNote">Rate is entered as rupees per ₹100 per month. This calculator is separate from customer ledgers.</p><div class="actions"><button type="button" class="secondary" id="clearCustomInterest">Clear</button></div></div></details>
 <details class="settings-card"><summary><span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></span><span class="settings-heading"><b>Notification Settings</b><small>Manage app notifications</small></span><span class="settings-chevron">›</span></summary><div class="settings-content"><div class="row"><div><b>Document reminder</b><p class="muted" style="margin:4px 0 0">Show document expiry reminders in the Bell page.</p></div><label class="interest-switch" aria-label="Enable document reminders"><input type="checkbox" id="appNotificationsToggle" checked><span class="interest-switch-track"></span></label></div><div class="row" style="margin-top:10px"><div><b>Payment reminder</b><p class="muted" style="margin:4px 0 0">Show customer outstanding dues in the Bell page.</p></div><label class="interest-switch" aria-label="Enable payment reminders"><input type="checkbox" id="paymentRemindersToggle" checked><span class="interest-switch-track"></span></label></div><div class="row" style="margin-top:10px"><span class="muted">Android permission</span><span id="notificationPermissionStatus" class="pill">Checking…</span></div><p class="muted" id="notificationPermissionNote">When enabled, document reminders can appear in Android notifications.</p></div></details>
 <details class="settings-card"><summary><span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg></span><span class="settings-heading"><b>Security</b><small>Protect Daily Khata Book with your phone security</small></span><span class="settings-chevron">›</span></summary><div class="settings-content"><div class="row"><div><b>App Lock</b><p class="muted" style="margin:4px 0 0">Require fingerprint or device PIN / pattern when reopening the app.</p></div><label class="interest-switch" aria-label="Enable app lock"><input type="checkbox" id="appLockToggle"><span class="interest-switch-track"></span></label></div><div class="row" style="margin-top:10px"><span class="muted">Unlock method</span><span class="pill">Fingerprint + Device PIN</span></div><p class="muted" id="appLockStatus">Uses Android system authentication. Daily Khata Book never reads or stores your device PIN, pattern or fingerprint.</p></div></details>
-<details class="settings-card"><summary><span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7.5" ry="3"/><path d="M4.5 5v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V5M4.5 10v5c0 1.7 3.4 3 7.5 3 1.2 0 2.3-.1 3.3-.4M4.5 15v4c0 1.7 3.4 3 7.5 3 1.2 0 2.3-.1 3.3-.4M17 14v6m-3-3h6"/></svg></span><span class="settings-heading"><b>Backup &amp; Restore</b><small>Backup data to your device</small></span><span class="settings-chevron">›</span></summary><div class="settings-content"><p class="muted">Automatic backup is stored securely in this device app storage. It is verified after each successful write. This local copy does not move to a new phone.</p><div id="backupFrequencyOverlay" class="backup-frequency-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="backupFrequencyTitle">
- <div class="backup-frequency-dialog">
-  <h2 id="backupFrequencyTitle">Automatic backup</h2>
-  <div class="backup-frequency-options">
-   <label class="backup-frequency-option"><input type="radio" name="backupFrequency" value="Daily" checked><span>Daily</span></label>
-   <label class="backup-frequency-option"><input type="radio" name="backupFrequency" value="Weekly"><span>Weekly</span></label>
-   <label class="backup-frequency-option"><input type="radio" name="backupFrequency" value="Monthly"><span>Monthly</span></label>
-   <label class="backup-frequency-option"><input type="radio" name="backupFrequency" value="Manual"><span>Only when I tap "Back up"</span></label>
-   <label class="backup-frequency-option"><input type="radio" name="backupFrequency" value="Off"><span>Off</span></label>
-  </div>
-  <div class="backup-frequency-actions"><button type="button" id="backupFrequencyCancel">Cancel</button><button type="button" id="backupFrequencyOk">OK</button></div>
- </div>
-</div>
-<button type="button" class="secondary" id="automaticBackupSettings" style="width:100%;margin:8px 0 12px;text-align:left">Automatic backup <span id="backupFrequencySummary" style="float:right">Daily ›</span></button>
-<section id="localBackupStatus" style="border:1px solid var(--line);border-radius:13px;padding:13px;margin:12px 0;background:#fbf9ff"><div class="row"><b>Automatic Backup Status</b><span id="localBackupBadge" class="pill">Checking…</span></div><div class="row" style="margin-top:10px"><span class="muted">Last backup</span><b id="localBackupTime">—</b></div><div class="row" style="margin-top:8px"><span class="muted">Customers backed up</span><b id="localBackupCustomers">—</b></div><div class="row" style="margin-top:8px"><span class="muted">Transactions backed up</span><b id="localBackupTransactions">—</b></div><p id="localBackupNote" class="muted">Backup file verification status will appear here.</p><div class="muted" style="overflow-wrap:anywhere;margin-top:8px">Automatic: Downloads / Daily Khata Book / Backup / Automatic Backups. Manual: Downloads / Daily Khata Book / Backup / Manual. Shop documents go to Document, credit bills to Bills, and debit/payment proofs to Payments.</div><button type="button" class="secondary" id="openAutomaticBackupBtn" style="width:100%;margin-top:10px">Open backup file location</button></section><section id="backupArchiveSection" style="border:1px solid var(--line);border-radius:13px;padding:13px;margin:12px 0;background:#fff"><div class="row"><b>Backup History</b><button type="button" class="secondary" id="refreshBackupArchiveBtn" style="padding:7px 10px">Refresh</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><label class="muted" style="font-size:12px">Find date<input id="backupDateFilter" type="date" style="width:100%;margin-top:4px"></label><label class="muted" style="font-size:12px">Find customer<input id="backupCustomerFilter" type="search" placeholder="Customer name" style="width:100%;margin-top:4px"></label></div><label class="muted" style="display:block;font-size:12px;margin-top:8px">Sort backups<select id="backupSortMode" style="width:100%;margin-top:4px"><option value="date-desc">Newest date first</option><option value="date-asc">Oldest date first</option><option value="customer-asc">Customer A–Z</option><option value="customer-desc">Customer Z–A</option></select></label><div id="backupArchiveList" style="margin-top:10px"><p class="muted">Loading backup history…</p></div></section><div class="backup-actions" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px"><button class="secondary" id="backupBtn" style="width:100%;min-width:0;padding:12px 6px">Backup</button><button class="secondary" id="restoreBtn" style="width:100%;min-width:0;padding:12px 6px">Restore</button><button class="danger" id="deleteAllBtn" style="width:100%;min-width:0;padding:12px 6px">Delete</button><input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></div></div></details>
+<details class="settings-card"><summary><span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7.5" ry="3"/><path d="M4.5 5v5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V5M4.5 10v5c0 1.7 3.4 3 7.5 3 1.2 0 2.3-.1 3.3-.4M4.5 15v4c0 1.7 3.4 3 7.5 3 1.2 0 2.3-.1 3.3-.4M17 14v6m-3-3h6"/></svg></span><span class="settings-heading"><b>Backup &amp; Restore</b><small>Manual backup and restore</small></span><span class="settings-chevron">›</span></summary><div class="settings-content"><p class="muted">Automatic backup is disabled. Tap Backup to save a copy, or choose a saved backup below to restore. Backup files are stored in Downloads / Daily Khata Book /.</p><section id="backupArchiveSection" style="border:1px solid var(--line);border-radius:13px;padding:13px;margin:12px 0;background:#fff"><div class="row"><b>Backup History</b><button type="button" class="secondary" id="refreshBackupArchiveBtn" style="padding:7px 10px">Refresh</button></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><label class="muted" style="font-size:12px">Find date<input id="backupDateFilter" type="date" style="width:100%;margin-top:4px"></label><label class="muted" style="font-size:12px">Find customer<input id="backupCustomerFilter" type="search" placeholder="Customer name" style="width:100%;margin-top:4px"></label></div><label class="muted" style="display:block;font-size:12px;margin-top:8px">Sort backups<select id="backupSortMode" style="width:100%;margin-top:4px"><option value="date-desc">Newest date first</option><option value="date-asc">Oldest date first</option><option value="customer-asc">Customer A–Z</option><option value="customer-desc">Customer Z–A</option></select></label><div id="backupArchiveList" style="margin-top:10px"><p class="muted">Loading backup history…</p></div></section><div class="backup-actions" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px"><button class="secondary" id="backupBtn" style="width:100%;min-width:0;padding:12px 6px">Backup</button><button class="secondary" id="restoreBtn" style="width:100%;min-width:0;padding:12px 6px">Restore</button><button class="danger" id="deleteAllBtn" style="width:100%;min-width:0;padding:12px 6px">Delete</button><input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></div></div></details>
 <details class="settings-card" id="aboutSettingsCard"><summary><span class="settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span><span class="settings-heading"><b>About</b><small>App version and details</small></span><span class="settings-chevron">›</span></summary><div class="settings-content"><div class="about-app"><div><div class="about-name">Daily Khata Book</div><div class="about-meta" id="appVersionMeta">Loading version…</div></div></div><p class="muted" style="margin-top:12px">Made in 🇮🇳 India</p></div></details>
 </section>
 
@@ -514,100 +500,9 @@ function applyLanguage(){
  document.documentElement.lang=({en:'en',te:'te',ta:'ta',kn:'kn',ml:'ml',kok:'kok',hi:'hi'})[lang]||'en';
 }
 function toast(s){let n=$('notice');n.textContent=s;n.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>n.classList.remove('show'),2400)}let autoBackupQueue=Promise.resolve();
-const BACKUP_FREQUENCY_KEY='di_backup_frequency';
-function backupFrequency(){const value=localStorage.getItem(BACKUP_FREQUENCY_KEY)||'Daily';return ['Daily','Weekly','Monthly','Manual','Off'].includes(value)?value:'Daily'}
-function updateBackupFrequencySummary(){const el=$('backupFrequencySummary');if(el)el.textContent=backupFrequency()==='Manual'?'Only when I tap Back up ›':backupFrequency()==='Off'?'Off ›':backupFrequency()+' · Automatic ›'}
-async function configureNativeBackupFrequency(frequency){if(window.NativeBackupDownloads?.configureAutomaticBackup){await window.NativeBackupDownloads.configureAutomaticBackup({frequency});}}
-function openBackupFrequencyDialog(){
- const overlay=$('backupFrequencyOverlay');if(!overlay)return;
- const selected=backupFrequency();
- document.querySelectorAll('input[name="backupFrequency"]').forEach(r=>r.checked=r.value===selected);
- overlay.classList.remove('hidden');
- const active=overlay.querySelector('input:checked');if(active)active.focus();
-}
-function closeBackupFrequencyDialog(){const overlay=$('backupFrequencyOverlay');if(overlay)overlay.classList.add('hidden')}
-(function initBackupFrequencyDialog(){
- const open=$('automaticBackupSettings'),cancel=$('backupFrequencyCancel'),ok=$('backupFrequencyOk'),overlay=$('backupFrequencyOverlay');
- if(!open||!cancel||!ok||!overlay)return;
- open.addEventListener('click',openBackupFrequencyDialog);
- cancel.addEventListener('click',closeBackupFrequencyDialog);
- overlay.addEventListener('click',e=>{if(e.target===overlay)closeBackupFrequencyDialog()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.classList.contains('hidden'))closeBackupFrequencyDialog()});
- ok.addEventListener('click',()=>{
-  const selected=document.querySelector('input[name="backupFrequency"]:checked');
-  if(!selected){toast('Select an automatic backup frequency');return}
-  const frequency=selected.value;
-  localStorage.setItem(BACKUP_FREQUENCY_KEY,frequency);
-  updateBackupFrequencySummary();closeBackupFrequencyDialog();
-  configureNativeBackupFrequency(frequency).then(()=>{
-   if(['Daily','Weekly','Monthly'].includes(frequency))runScheduledLocalBackup(true).catch(e=>{console.error('Initial automatic backup failed',e);toast('Backup setup failed: '+(e?.message||''));});
-   else toast(frequency==='Manual'?'Automatic backup is off. Use Back up to save manually.':'Automatic backup is turned off.');
-  }).catch(e=>{console.error('Backup schedule setup failed',e);toast('Could not update backup schedule. '+(e?.message||''));});
- });
- updateBackupFrequencySummary();
- configureNativeBackupFrequency(backupFrequency()).catch(e=>console.warn('Could not restore automatic backup schedule',e));
-})();
-function isScheduledBackupDue(lastBackup,frequency){
- if(!lastBackup)return true;
- const last=new Date(lastBackup),now=new Date();
- if(Number.isNaN(last.getTime()))return true;
- if(frequency==='Daily')return now.toDateString()!==last.toDateString();
- if(frequency==='Weekly')return (now-last)>=7*24*60*60*1000;
- if(frequency==='Monthly')return now.getFullYear()!==last.getFullYear()||now.getMonth()!==last.getMonth();
- return false;
-}
-async function runScheduledLocalBackup(force=false,onDataChange=false){
- const frequency=backupFrequency();
- if(!['Daily','Weekly','Monthly'].includes(frequency))return false;
- if(!window.NativeBackup?.saveSafetyCopy)return false;
- const payload={format:'dintakurthi-daily-interest',version:3,exportedAt:new Date().toISOString(),...state,fileAttachments:await window.KhataFileStore?.exportAll?.()||[]};
- const json=JSON.stringify(payload);
- // Keep the latest full snapshot in app-private storage for Android WorkManager.
- // WorkManager can write it to Downloads even while the app process is closed.
- if(window.NativeBackup?.updateBackupSnapshot)await window.NativeBackup.updateBackupSnapshot(json);
- const info=await window.NativeBackup?.getSafetyCopyInfo?.();
- if(!force&&!isScheduledBackupDue(info?.exportedAt,frequency))return false;
- await window.NativeBackup.saveSafetyCopy(json,'automatic-backup.json');
- const verified=await window.NativeBackup.getSafetyCopyInfo?.();
- if(!verified?.verified)throw new Error('Backup was saved but verification did not pass.');
- await refreshLocalBackupStatus();await loadBackupArchive();return true;
-}
-document.addEventListener('click',async e=>{if(e.target?.id==='openAutomaticBackupBtn'){try{await window.NativeBackupDownloads?.openBackup?.();}catch(err){console.error('Open backup location failed',err);toast('Could not open backup file. Check Downloads folder.')}}});
-function refreshLocalBackupStatus(){
- const badge=$('localBackupBadge');if(!badge)return;
- if(!window.NativeBackup?.getSafetyCopyInfo){badge.textContent='Not available';$('localBackupNote').textContent='Device backup service is unavailable on this platform.';return;}
- window.NativeBackup.getSafetyCopyInfo().then(info=>{
-  badge.textContent=info.verified?'Verified':'Not verified';
-  badge.style.background=info.verified?'var(--greenbg)':'var(--redbg)';
-  badge.style.color=info.verified?'var(--green)':'var(--red)';
-  $('localBackupTime').textContent=info.exportedAt?new Date(info.exportedAt).toLocaleString():'No backup found';
-  $('localBackupCustomers').textContent=String(info.customers);
-  $('localBackupTransactions').textContent=String(info.transactions);
-  $('localBackupNote').textContent=info.downloadsVerified?'Physical Downloads backup read and verified successfully.':(info.internalVerified?'App-storage copy exists, but the physical File Manager backup is missing or could not be verified.':'No valid backup file was found in app storage or Downloads.');
- }).catch(e=>{console.error('Backup status check failed',e);badge.textContent='Check failed';$('localBackupNote').textContent='Could not verify the automatic backup.';});
- const fileManagerBackup=$('fileManagerLastBackup');
- if(fileManagerBackup&&!fileManagerBackup.dataset.bound){
-  fileManagerBackup.dataset.bound='1';
-  fileManagerBackup.addEventListener('click',async()=>{
-   if(fileManagerBackup.disabled)return;
-   fileManagerBackup.disabled=true;fileManagerBackup.textContent='Backup running…';
-   try{await runScheduledLocalBackup(true);const info=await window.NativeBackup?.getSafetyCopyInfo?.();if(!info?.verified)throw new Error('Backup verification failed.');toast('Backup created and verified successfully.');}
-   catch(error){console.error('Manual backup from File Manager failed:',error);fileManagerBackup.textContent='Backup failed — Tap to retry';toast('Backup failed: '+(error?.message||'Please try again.'));}
-   finally{fileManagerBackup.disabled=false;await refreshLocalBackupStatus();}
-  });
- }
- if(fileManagerBackup){
-  fileManagerBackup.textContent='Last backup: Checking…';
-  if(window.NativeBackup?.getSafetyCopyInfo){
-   window.NativeBackup.getSafetyCopyInfo().then(info=>{
-    const stamp=info?.exportedAt;
-    fileManagerBackup.textContent=info?.verified&&stamp?'Last backup: '+new Date(stamp).toLocaleString():(stamp?'Last backup: Not verified':'Last backup: Not available');
-    fileManagerBackup.title=info?.verified?'Verified backup. Tap to create a new backup now.':'Backup is not verified. Tap to retry now.';
-   }).catch(()=>{fileManagerBackup.textContent='Last backup: Check failed';});
-  }else fileManagerBackup.textContent='Last backup: Not available';
- }
-}
-
+// Automatic backup intentionally disabled: manual backup only.
+try{localStorage.setItem('di_backup_frequency','Off');const p=window.NativeBackupDownloads?.configureAutomaticBackup?.({frequency:'Off'});if(p?.catch)p.catch(e=>console.warn('Could not cancel legacy automatic backup schedule',e));}catch(e){console.warn('Could not disable legacy automatic backup schedule',e);}
+function refreshLocalBackupStatus(){return Promise.resolve();}
 // Native app lock: Android BiometricPrompt supports fingerprint and secure device credential fallback.
 (function(){
  const toggle=document.getElementById('appLockToggle'),status=document.getElementById('appLockStatus');
@@ -728,10 +623,7 @@ function setCustomInterestMode(mode){
 $('customSimpleBtn').onclick=()=>setCustomInterestMode('simple');
 $('customCompoundBtn').onclick=()=>setCustomInterestMode('compound');
 $('clearCustomInterest').onclick=()=>{['customInterestPrincipal','customInterestFromDate','customInterestToDate'].forEach(id=>$(id).value='');$('customInterestRate').value='1.50';customInterestMode=null;$('customSimpleBtn').classList.remove('selected');$('customCompoundBtn').classList.remove('selected');$('customSimpleBtn').setAttribute('aria-pressed','false');$('customCompoundBtn').setAttribute('aria-pressed','false');calculateCustomInterest();$('customInterestNote').textContent='Select Simple or Compound to calculate. Rate is rupees per ₹100 per month.'};
-function save(){
- const json=JSON.stringify(state);localStorage.setItem('di_state',json);
- autoBackupQueue=autoBackupQueue.catch(()=>{}).then(()=>runScheduledLocalBackup(false,true)).catch(e=>{console.error('Automatic backup snapshot update failed',e);const note=$('localBackupNote');if(note)note.textContent='Backup snapshot update failed: '+(e?.message||'unknown error');const badge=$('localBackupBadge');if(badge){badge.textContent='Failed';badge.style.background='var(--redbg)';badge.style.color='var(--red)';}});
-}function current(){return state.customers.find(c=>c.id===state.selected)||null}
+function save(){localStorage.setItem('di_state',JSON.stringify(state));}function current(){return state.customers.find(c=>c.id===state.selected)||null}
 function updateInterestControls(){const on=$('interestEnabled').checked;$('interestOptions').classList.toggle('off',!on);$('interestOffNote').classList.toggle('hidden',on);$('simpleInterestBtn').classList.toggle('selected',state.settings.compound!=='annual');$('compoundInterestBtn').classList.toggle('selected',state.settings.compound==='annual');$('interestMethodHint').textContent=state.settings.compound==='annual'?'Compound: accrued interest is added to principal on each ledger anniversary.':'Simple: interest is calculated only on outstanding principal.';$('compounding').value=state.settings.compound;}function ledger(c,type,end){let tx=(c?.transactions||[]).filter(x=>x.type===type&&x.date&&Number(x.amount)>0&&x.date<=end).sort((a,b)=>a.date.localeCompare(b.date));if(!tx.length)return{rows:[],principal:0,interest:0,total:0,first:null,days:0};let cfg=c?.interest||{enabled:state.settings.enabled!==false,rate:state.settings.rate,compound:state.settings.compound},grouped={};tx.forEach(x=>grouped[x.date]=(grouped[x.date]||0)+Number(x.amount));let dates=Object.keys(grouped).sort(),first=dates[0],principal=0,accrued=0,interestTotal=0,rows=[],daily=cfg.enabled===false?0:Number(cfg.rate??state.settings.rate)/100/30,compound=cfg.compound==='annual';function accrue(from,to){let cursor=from;while(cursor<to){let next=to,ann=null;if(compound){let n=1;while(addYears(first,n)<=cursor)n++;let a=addYears(first,n);if(a<=to){next=a;ann=a}}let days=dayDiff(cursor,next),opening=principal+accrued,int=principal*daily*days;accrued+=int;interestTotal+=int;if(ann){principal+=accrued;accrued=0}rows.push({date:next,days,opening,interest:int,added:0,closing:principal+accrued,detail:ann?'Annual interest capitalized':'Interest accrued'});cursor=next}}for(let d of dates){if(rows.length)accrue(rows[rows.length-1].date,d);let amount=grouped[d],opening=principal+accrued;principal+=amount;rows.push({date:d,days:0,opening,interest:0,added:amount,closing:principal+accrued,detail:type==='credit'?'Appulu entry':'Jamalu entry'})}if(dates.at(-1)<end)accrue(dates.at(-1),end);return{rows,principal,interest:interestTotal,total:principal+accrued,first,days:dayDiff(first,end)}}
 function docStatus(doc){if(!doc.expiry)return{label:"Expiry date not set",kind:"soon",days:null};const days=dayDiff(todayISO(),doc.expiry);if(days<0)return{label:"Expired "+Math.abs(days)+" days ago",kind:"due",days};if(days===0)return{label:"Expires today",kind:"due",days};if(days<=7)return{label:"Expires in "+days+" days",kind:"due",days};if(days<=30)return{label:"Expires in "+days+" days",kind:"soon",days};return{label:"Valid · "+days+" days left",kind:"ok",days};}
 function activeDocReminders(){return(state.profile.documents||[]).filter(d=>d&&d.expiry).map(d=>({...d,status:docStatus(d)})).filter(d=>d.status.days!==null&&d.status.days<=30);}
@@ -904,12 +796,8 @@ async function startPrint(){const p=$('paperSize')?.value||'A4',c=current();if(!
 async function restoreBackupObject(d){
  if(d.format!=='dintakurthi-daily-interest'||!Array.isArray(d.customers)||!d.settings||typeof d.settings!=='object'||(d.settings.rate!==undefined&&(!Number.isFinite(Number(d.settings.rate))||Number(d.settings.rate)<0)))throw Error('Backup structure or interest rate is invalid');
  const customers=d.customers.map(c=>{if(!c||typeof c.id!=='string'||typeof c.name!=='string'||!Array.isArray(c.transactions))throw Error('customer');return {...c,transactions:c.transactions.map(x=>{if(!x||typeof x.date!=='string'||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(x.date)||!Number.isFinite(Number(x.amount))||Number(x.amount)<=0)throw Error('transaction');return {...x,amount:Number(x.amount),type:x.type==='debit'?'debit':'credit'}})}});
- if(!confirm('Restore this backup? A verified safety copy of current data must be created first.'))return false;
+ if(!confirm('Restore this manual backup? Current app data will be replaced.'))return false;
  const previousState=state;
- const safety={format:'dintakurthi-daily-interest',version:3,exportedAt:new Date().toISOString(),...state,fileAttachments:await window.KhataFileStore?.exportAll?.()||[]};
- if(!window.NativeBackup?.saveSafetyCopy)throw Error('Local safety backup service is unavailable.');
- const safetyResult=await window.NativeBackup.saveSafetyCopy(JSON.stringify(safety),'before-restore-'+Date.now()+'.json');
- if(!safetyResult?.verified)throw Error('Could not verify the pre-restore safety copy. Restore was cancelled.');
  try{
   state={customers,settings:{...blank().settings,...d.settings},profile:{...blank().profile,...(d.profile||{})},selected:customers.some(c=>c.id===d.selected)?d.selected:(customers[0]?.id||null)};
   if(Array.isArray(d.fileAttachments))await window.KhataFileStore?.importAll?.(d.fileAttachments);
@@ -924,8 +812,6 @@ $('backupBtn').onclick=async()=>{
   const stamp=new Date().toISOString().replace(/[:.]/g,'-');
   const filename='Khata-Manual-'+stamp+'.json';
   // Keep a private pre-save safety copy without writing this manual action into Automatic.
-  const safety=await window.NativeBackup.saveSafetyCopy(json,'manual-safety-'+stamp+'.json');
-  if(!safety?.verified)throw new Error('Manual backup safety copy verification did not complete.');
   const saved=await window.NativeBackupDownloads.saveToDownloads({filename,folder:'Root',content:json});
   const check=await window.NativeBackup.readBackupFile(filename,'Root');
   if(check!==json)throw new Error('Manual backup file verification failed.');
