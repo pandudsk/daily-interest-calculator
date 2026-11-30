@@ -809,8 +809,10 @@ $('backupBtn').onclick=async()=>{
  try{
   if(!window.NativeBackupDownloads?.saveToDownloads||!window.NativeBackup?.readBackupFile)throw new Error('Manual backup service is unavailable.');
   const json=JSON.stringify(data);
-  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
-  const filename='Khata-Manual-'+stamp+'.json';
+  const backupTime=new Date();
+  const datePart=[backupTime.getFullYear(),String(backupTime.getMonth()+1).padStart(2,'0'),String(backupTime.getDate()).padStart(2,'0')].join('-');
+  const timePart=[String(backupTime.getHours()).padStart(2,'0'),String(backupTime.getMinutes()).padStart(2,'0'),String(backupTime.getSeconds()).padStart(2,'0')].join('-');
+  const filename='Khata Book Backup - '+datePart+' - '+timePart+'.json';
   // Keep a private pre-save safety copy without writing this manual action into Automatic.
   const saved=await window.NativeBackupDownloads.saveToDownloads({filename,folder:'Root',content:json});
   if(!saved?.verified)throw new Error('Manual backup could not be verified in Downloads. Please check storage access and try again.');
