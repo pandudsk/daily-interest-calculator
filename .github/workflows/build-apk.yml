@@ -351,14 +351,30 @@ jobs:
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH,relative);
                 values.put(MediaStore.MediaColumns.IS_PENDING,1);
                 Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-                Uri target=resolver.insert(collection,values);
-                if(target==null)throw new Exception("Could not create a new file in Downloads");
+                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                Uri target=null;
+                java.util.ArrayList<Uri> duplicates=new java.util.ArrayList<>();
+                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{safeFilename,relative+"/"},null)){
+                  if(cursor!=null)while(cursor.moveToNext()){
+                    Uri found=Uri.withAppendedPath(collection,cursor.getString(0));
+                    if(target==null)target=found;else duplicates.add(found);
+                  }
+                }
+                if(target==null)target=resolver.insert(collection,values);
+                else { ContentValues pending=new ContentValues();pending.put(MediaStore.MediaColumns.IS_PENDING,1);resolver.update(target,pending,null,null); }
+                if(target==null)throw new Exception("Could not create or update file in Downloads");
                 try(OutputStream out=resolver.openOutputStream(target,"w")){
                   if(out==null)throw new Exception("Could not open output file");
                   out.write(android.util.Base64.decode(base64,android.util.Base64.DEFAULT));out.flush();
                 }
                 ContentValues done=new ContentValues();done.put(MediaStore.MediaColumns.IS_PENDING,0);
                 resolver.update(target,done,null,null);
+                for(Uri duplicate:duplicates)resolver.delete(duplicate,null,null);
+                if("shop-profile-photo.jpg".equals(safeFilename)){
+                  try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{"shop-photo",relative+"/"},null)){
+                    if(cursor!=null)while(cursor.moveToNext())resolver.delete(Uri.withAppendedPath(collection,cursor.getString(0)),null,null);
+                  }
+                }
                 JSObject result=new JSObject();result.put("uri",target.toString());result.put("path","Downloads/Daily Khata Book/"+android.text.TextUtils.join("/",safeParts)+"/"+safeFilename);call.resolve(result);
               } catch(Exception e){call.reject("Could not copy file into Downloads",e);}
             }
