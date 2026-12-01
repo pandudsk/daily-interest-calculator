@@ -1015,6 +1015,9 @@ $('deleteAllBtn').onclick=()=>{if(confirm(msg[lang].confirmAll)){state=blank();s
  window.updateHeaderShopLogo();
 })();
 
+
+// Expose app-scope startup work to the Firebase ES module without crossing script scopes.
+window.__dailyKhataEnterAppRender=function(){render();refreshLocalBackupStatus();loadBackupArchive();initShopDocuments();};
 </script>
 <script type="module">
 import './firebase-auth.bundle.js';
@@ -1030,7 +1033,7 @@ $('settingsLogout').addEventListener('click',async()=>{if(busy)return;if(!confir
 
 $('sendResetLink').addEventListener('click',async()=>{if(busy)return;const email=$('resetEmail').value.trim();if(!email){$('resetStatus').textContent='Registered Email address ఇవ్వండి.';return;}setBusy(true);try{await auth().sendPasswordResetEmail(email);$('resetStatus').textContent='Password reset link మీ Email‌కు పంపించాం. Inbox లేదా Spam folder చూడండి.';}catch(e){console.error('Password reset:',e);$('resetStatus').textContent=auth().errorText(e);}finally{setBusy(false);}});
 function setBusy(value){busy=value;['authRegister','authLogin','authRegisterGoogle','authLoginGoogle','sendResetLink'].forEach(id=>$(id).disabled=value);}
-async function enterApp(user){if(!user)return;try{await window.__dailyKhataInitialization;}catch(e){console.error('Khata startup initialization did not complete before login:',e);}render();refreshLocalBackupStatus();loadBackupArchive();initShopDocuments();$('authGate').style.display='none';document.body.classList.remove('auth-active');localStorage.setItem('dailykhata_auth_uid',user.uid||'');}
+async function enterApp(user){if(!user)return;try{await window.__dailyKhataInitialization;}catch(e){console.error('Khata startup initialization did not complete before login:',e);}window.__dailyKhataEnterAppRender();$('authGate').style.display='none';document.body.classList.remove('auth-active');localStorage.setItem('dailykhata_auth_uid',user.uid||'');}
 async function run(statusId,fn){if(busy)return;setBusy(true);try{const user=await fn();if(user)await enterApp(user);}catch(e){console.error('Firebase Authentication:',e);$(statusId).textContent=auth().errorText(e);}finally{setBusy(false);}}
 $('authRegister').addEventListener('click',()=>run('registerStatus',async()=>{
  const email=$('registerEmail').value.trim(),password=$('registerPassword').value,mobile=$('registerMobile').value.replace(/\D/g,'');
