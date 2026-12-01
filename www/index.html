@@ -531,7 +531,56 @@ function applyLanguage(){
 function toast(s){let n=$('notice');n.textContent=s;n.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>n.classList.remove('show'),2400)}let autoBackupQueue=Promise.resolve();
 // Automatic backup intentionally disabled: manual backup only.
 try{localStorage.setItem('di_backup_frequency','Off');const p=window.NativeBackupDownloads?.configureAutomaticBackup?.({frequency:'Off'});if(p?.catch)p.catch(e=>console.warn('Could not cancel legacy automatic backup schedule',e));}catch(e){console.warn('Could not disable legacy automatic backup schedule',e);}
-function refreshLocalBackupStatus(){return Promise.resolve();}
+let backupStatusRefreshPromise=null;
+function formatBackupTimestamp(value){
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return null;
+ return new Intl.DateTimeFormat(undefined,{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(date);
+}
+async function refreshLocalBackupStatus(){
+ if(backupStatusRefreshPromise)return backupStatusRefreshPromise;
+ backupStatusRefreshPromise=(async()=>{
+  const badge=$('fileManagerLastBackup');
+  if(!badge)return;
+  badge.textContent='Checking…';
+  try{
+   const api=window.NativeBackup,files=await api?.listBackupFiles?.();
+   if(!api?.readBackupFile||!Array.isArray(files))throw new Error('Backup storage is unavailable');
+   const candidates=files.filter(file=>{
+    const folder=String(file.folder||'').replace(/\\\\/g,'/');
+    const name=String(file.name||'');
+    return /(^|\\/)Backup(\\/|$)/i.test(folder)&&/^Khata Book Backup - \\d{4}-\\d{2}-\\d{2} - \\d{2}-\\d{2}-\\d{2}\\.json$/i.test(name);
+   });
+   let latest=null;
+   for(const file of candidates){
+    try{
+     const raw=await api.readBackupFile(file.name,file.folder||'Backup');
+     const data=JSON.parse(raw||'{}');
+     if(data.format!=='dintakurthi-daily-interest'||!Array.isArray(data.customers)||!data.settings)continue;
+     const timestamp=new Date(data.exportedAt||0);
+     if(!Number.isFinite(timestamp.getTime())||timestamp.getTime()<=0)continue;
+     if(!latest||timestamp>latest.timestamp)latest={timestamp,file};
+    }catch(error){console.warn('Skipping unreadable backup file:',file?.name,error);}
+   }
+   if(latest){
+    const formatted=formatBackupTimestamp(latest.timestamp);
+    badge.textContent='Last backup: '+formatted;
+    badge.title='Verified backup in Download/Daily Khata Book/Backup';
+    badge.setAttribute('aria-label','Last successful backup: '+formatted);
+   }else{
+    badge.textContent='Never backed up';
+    badge.title='No valid backup found in Download/Daily Khata Book/Backup';
+    badge.setAttribute('aria-label','No successful backup found');
+   }
+  }catch(error){
+   console.warn('Could not read last backup timestamp:',error);
+   badge.textContent='Backup status unavailable';
+   badge.title='Could not verify backup files in phone storage';
+   badge.setAttribute('aria-label','Backup status unavailable');
+  }
+ })().finally(()=>{backupStatusRefreshPromise=null;});
+ return backupStatusRefreshPromise;
+}
 // Native app lock: Android BiometricPrompt supports fingerprint and secure device credential fallback.
 (function(){
  const toggle=document.getElementById('appLockToggle'),status=document.getElementById('appLockStatus');
