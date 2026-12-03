@@ -900,8 +900,7 @@ function renderReportDetail(){
   bar.append(button('Change Period','secondary',showPeriodChooser));area.append(bar);
   preparedStatement.pages.forEach((page,i)=>{const img=document.createElement('img');img.className='pdf-preview-page';img.alt='Statement PDF page '+(i+1);img.src='data:image/jpeg;base64,'+page;area.append(img)});
  }
- actions.append(button('Open Statement','',showPeriodChooser));
- actions.append(button('Share Statement','secondary',()=>{if(preparedStatement)renderPreview();else showPeriodChooser()}));
+ actions.append(button('Preview Statement','',()=>{if(preparedStatement)renderPreview();else showPeriodChooser()}));
 }
 function statement(){let c=current();if(!c)return 'No customer selected';let d=$('calcDate').value||todayISO(),a=ledger(c,'credit',d),j=ledger(c,'debit',d),f=a.total-j.total;let lines=[`DAILY INTEREST STATEMENT - ${c.name}`,`As of ${fmtDate(d)}`,'',`Appulu principal: ${money(a.principal)}`,`Appulu interest: ${money(a.interest)}`,`Appulu with interest: ${money(a.total)}`,'',`Jamalu principal: ${money(j.principal)}`,`Jamalu interest: ${money(j.interest)}`,`Jamalu with interest: ${money(j.total)}`,'',`FINAL SETTLEMENT: ${money(f)}`,'','TRANSACTIONS'];c.transactions.slice().sort((x,y)=>x.date.localeCompare(y.date)).forEach(x=>lines.push(`${x.date} | ${x.type.toUpperCase()} | ${money(x.amount)}${x.description?' | '+x.description:''}`));return lines.join('\n')}function makeShareData(c,from,to){
  const previous=new Date(from+'T00:00:00');previous.setDate(previous.getDate()-1);const before=previous.getFullYear()+'-'+String(previous.getMonth()+1).padStart(2,'0')+'-'+String(previous.getDate()).padStart(2,'0');
