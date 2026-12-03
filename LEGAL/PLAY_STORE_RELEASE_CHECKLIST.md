@@ -18,7 +18,8 @@ This checklist records work required before a production Play Store submission. 
 - [ ] Publish the Privacy Policy at a stable public HTTPS URL.
 - [ ] Publish Terms & Conditions at a stable public HTTPS URL.
 - [ ] Link both pages from inside the app and the Play Store listing where applicable.
-- [ ] Publish a working account-deletion request webpage and implement an in-app account deletion path.
+- [ ] Publish and test the external account-deletion request webpage on GitHub Pages; enter its live URL in Play Console.
+- [x] Add an in-app account deletion path that deletes the Firebase account and attempts to clear app-local data, attachments, app-private backups and the app's Downloads folder.
 - [ ] Ensure the deletion process explains what is deleted and any data retained for legitimate/legal reasons.
 
 ## Data and privacy declarations
@@ -37,7 +38,9 @@ This checklist records work required before a production Play Store submission. 
 
 ## App functionality and store review
 - [ ] Test registration, email verification, Google sign-in, login, password reset and logout.
-- [ ] Implement and test account deletion; do not treat logout as deletion.
+- [ ] Test account deletion on a real Android device: Firebase account, localStorage (including account-specific state keys), IndexedDB attachments, app-private files, Downloads copies, reminders and app-lock preferences.
+- [ ] Test recent-login-required handling; verify local data is preserved if Firebase refuses deletion.
+- [ ] Test external deletion requests end-to-end, including identity verification and Firebase Console deletion.
 - [ ] Test local data persistence, backup export, restore and attachment handling.
 - [ ] Verify app does not claim automatic Google Drive backup unless that feature is actually implemented.
 - [ ] Test all interest calculations with independent sample cases; app is not certified accounting software.
@@ -50,8 +53,9 @@ This checklist records work required before a production Play Store submission. 
 - Firebase Authentication is used for Email/Password and Google sign-in.
 - User-initiated backup sharing is available through Android's share sheet.
 - The reviewed source explicitly disables scheduled automatic backup; no Google Drive cloud-sync implementation was found.
-- Privacy and Terms links currently display placeholder messages.
-- A complete Firebase account-deletion flow was not found.
+- - Privacy and Terms pages are drafted; the public Pages deployment and in-app links must be verified.
+- In-app Firebase account deletion and local cleanup code have been added; device-level testing is still required.
+- External deletion request page source has been added; GitHub Pages must be enabled and the live URL verified.
 - The source README says calculation output is not certified accounting software.
 
-**Release status: NOT READY for Play Store submission until the blocking legal links, account deletion, data disclosures and full dependency licence audit are completed and tested.**
+**Release status: NOT READY for Play Store submission until GitHub Pages is enabled and verified, in-app/external deletion flows are tested end-to-end, public legal links are active, Data Safety disclosures are completed, and full npm/Gradle licence audits are finished.**
