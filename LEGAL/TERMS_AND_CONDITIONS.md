@@ -30,7 +30,7 @@ Ledger data is primarily stored on the device. Uninstalling the app, clearing ap
 
 ## 5. Account access
 
-Firebase Authentication is used for supported sign-in methods. You are responsible for keeping your account credentials and device secure. Signing out does not delete local ledger records or exported backups.
+Firebase Authentication is used for supported sign-in methods. You are responsible for keeping your account credentials and device secure. Signing out does not delete local ledger records or exported backups. When you request Delete Account and confirm the warnings, the app deletes the Firebase account and attempts to delete all app-local customer, transaction, shop-profile, attachment, app-private backup and app Downloads-folder data. Backups or files previously copied to third-party services or another person's device are separate copies and must be deleted separately. If you cannot access the app, you may submit an external deletion request at the account-deletion webpage or email pandudsk@gmail.com. After ownership verification, the developer deletes the Firebase account and any account-associated data held by the developer; the developer cannot remotely erase data stored only on your device.
 
 ## 6. Acceptable use
 
