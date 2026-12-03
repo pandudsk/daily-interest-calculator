@@ -2,7 +2,8 @@
 
 App: Daily Khata Book  
 Developer: Sathishkumar Dintakurthi (individual developer)  
-Project name: Dintakurthi's Finsol
+Project name: Dintakurthi's Finsol  
+Support / privacy email supplied: pandudsk@gmail.com
 
 This checklist records work required before a production Play Store submission. A checked item must be verified against the actual release build and Play Console; this document is not a certification.
 
@@ -13,7 +14,7 @@ This checklist records work required before a production Play Store submission. 
 - [ ] Keep dated source history and original design/assets as ownership evidence.
 
 ## Legal pages
-- [ ] Add a monitored developer support/privacy email.
+- [ ] Confirm pandudsk@gmail.com is monitored and suitable as the public support/privacy contact.
 - [ ] Publish the Privacy Policy at a stable public HTTPS URL.
 - [ ] Publish Terms & Conditions at a stable public HTTPS URL.
 - [ ] Link both pages from inside the app and the Play Store listing where applicable.
