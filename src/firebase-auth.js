@@ -24,6 +24,7 @@ export async function verifyPhoneOtp(code){
 }
 export const googleLogin = async () => userOf(await FirebaseAuthentication.signInWithGoogle());
 export const signOut = () => FirebaseAuthentication.signOut();
+export const deleteUser = () => FirebaseAuthentication.deleteUser();
 export function errorText(e){
  const c=e?.code||'',m={
  'auth/email-already-in-use':'ఈ Email ఇప్పటికే వాడుకలో ఉంది.',
@@ -40,4 +41,4 @@ export function errorText(e){
  'OTP_VERIFICATION_NOT_STARTED':'ముందుగా OTP పంపించండి.'
  }; return m[c]||e?.message||'Login విఫలమైంది. మళ్లీ ప్రయత్నించండి.';
 }
-window.DailyKhataAuth={getCurrentUser,registerEmail,loginEmail,sendEmailVerification,sendPasswordResetEmail,reloadCurrentUser,sendPhoneOtp,verifyPhoneOtp,googleLogin,signOut,errorText};
+window.DailyKhataAuth={getCurrentUser,registerEmail,loginEmail,sendEmailVerification,sendPasswordResetEmail,reloadCurrentUser,sendPhoneOtp,verifyPhoneOtp,googleLogin,signOut,deleteUser,errorText};
