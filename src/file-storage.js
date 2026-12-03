@@ -35,5 +35,16 @@ async function all(){const db=await openDb();return new Promise((resolve,reject)
 async function remove(id){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
 async function exportAll(){const rows=await all(),out=[];for(const r of rows){const dataUrl=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result));fr.onerror=reject;fr.readAsDataURL(r.blob)});const {blob,...meta}=r;out.push({...meta,dataUrl});}return out;}
 async function importAll(rows){for(const r of rows||[]){if(!r?.id||!r.dataUrl)continue;const blob=await (await fetch(r.dataUrl)).blob();const {dataUrl,...meta}=r;await put({...meta,blob});}}
+async function clearAll(){
+ const db=await openDb();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite');
+  tx.objectStore(STORE).clear();
+  tx.oncomplete=()=>{db.close();resolve(true)};
+  tx.onerror=()=>{db.close();reject(tx.error)};
+  tx.onabort=()=>{db.close();reject(tx.error||new Error('Could not clear attachment database'))};
+ });
+ return true;
+}
 async function mirrorExisting(){const rows=await all();let copied=0,failed=0;for(const row of rows){try{await mirrorToDownloads(row);copied++;}catch(e){failed++;console.warn('File mirror failed',row.id,e);}}return {copied,failed};}
-window.KhataFileStore={put,get,all,remove,exportAll,importAll,mirrorExisting,mirrorToDownloads};
+window.KhataFileStore={put,get,all,remove,exportAll,importAll,clearAll,mirrorExisting,mirrorToDownloads};
