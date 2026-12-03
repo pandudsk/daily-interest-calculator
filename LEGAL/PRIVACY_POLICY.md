@@ -4,7 +4,7 @@
 **App:** Daily Khata Book  
 **Developer / data contact:** Sathishkumar Dintakurthi  
 **Project name:** Dintakurthi's Finsol  
-**Contact email:** [ADD A MONITORED SUPPORT EMAIL BEFORE PUBLICATION]
+**Contact email:** pandudsk@gmail.com
 
 ## 1. Scope
 
@@ -45,7 +45,7 @@ Ledger records and local attachments remain on the device until the user deletes
 
 Firebase sign-in accounts are separate from local ledger data. **The current app version does not yet provide a complete in-app account-deletion flow.** Before public release, the developer must implement account deletion and publish a working web page where users can request deletion of their account and associated data. Until that is implemented, this policy is a draft and the app is not ready for Play Store submission.
 
-For a privacy or deletion request, contact: **[ADD A MONITORED SUPPORT EMAIL BEFORE PUBLICATION]**.
+For a privacy or deletion request, contact: **pandudsk@gmail.com**.
 
 ## 7. Security
 
@@ -62,4 +62,4 @@ This policy may be updated when app features, service providers, or legal requir
 ## 10. Contact
 
 Privacy contact: **Sathishkumar Dintakurthi**  
-Email: **[ADD A MONITORED SUPPORT EMAIL BEFORE PUBLICATION]**
+Email: **pandudsk@gmail.com**
