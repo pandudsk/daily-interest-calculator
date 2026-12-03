@@ -1132,24 +1132,40 @@ $('backToLogin').addEventListener('click',()=>showPage('login'));
 $('settingsDeleteAccount').addEventListener('click',async()=>{
  if(busy)return;
  const warning=lang==='te'
-  ?'మీ Firebase login account శాశ్వతంగా delete అవుతుంది. ఈ ఫోన్‌లోని Khata customers, transactions, attachments అలాగే ఉంటాయి. Export చేసిన backup files కూడా అలాగే ఉంటాయి. కొనసాగించాలా?'
-  :'Your Firebase sign-in account will be permanently deleted. Khata customers, transactions and attachments on this phone will remain. Exported backup files will also remain. Continue?';
+  ?'ఇది మీ Firebase account తో పాటు ఈ ఫోన్‌లోని Customers, Transactions, Shop Profile, Documents, Attachments, App settings, App లోని backups మరియు Downloads/Daily Khata Book folder లోని files అన్నింటినీ శాశ్వతంగా తొలగిస్తుంది. ముందుగా అవసరమైన backup ను వేరే చోట భద్రపరచుకోండి. కొనసాగించాలా?'
+  :'This permanently deletes your Firebase account and all Daily Khata Book data on this phone: customers, transactions, shop profile, documents, attachments, app settings, in-app backups and files in Downloads/Daily Khata Book. Save any backup you need somewhere else first. Continue?';
  if(!confirm(warning))return;
- const finalCheck=lang==='te'?'ఇది తిరిగి మార్చలేరు. నిజంగా account delete చేయాలా?':'This cannot be undone. Permanently delete your account?';
+ const finalCheck=lang==='te'
+  ?'చివరి నిర్ధారణ: ఈ ఫోన్‌లోని ఖాతా డేటా మరియు app backup files తిరిగి పొందలేని విధంగా తొలగిపోతాయి. Delete Account చేయాలా?'
+  :'Final confirmation: local account data and app backup files will be permanently removed and cannot be recovered. Delete account?';
  if(!confirm(finalCheck))return;
  setBusy(true);
  try{
   await auth().deleteUser();
-  localStorage.removeItem('dailykhata_auth_uid');
+  const cleanup=[];
+  try{await window.KhataFileStore?.clearAll?.();}catch(e){cleanup.push('attachments');console.error('Attachment cleanup failed',e);}
+  try{await window.NativeBackupDownloads?.deleteAllAppData?.();}catch(e){cleanup.push('app files and Downloads copies');console.error('Native file cleanup failed',e);}
+  try{await window.NativeReminders?.cancel?.();}catch(e){cleanup.push('scheduled reminders');console.error('Reminder cleanup failed',e);}
+  try{await window.NativeAppLock?.setEnabled?.({enabled:false});}catch(e){cleanup.push('app lock preference');console.error('App lock cleanup failed',e);}
+  for(const storage of [localStorage,sessionStorage]){
+   for(let i=storage.length-1;i>=0;i--){
+    const key=storage.key(i);
+    if(key&&(key.startsWith('di_')||key.startsWith('dailykhata_')))storage.removeItem(key);
+   }
+  }
   $('authGate').style.display='flex';
   document.body.classList.add('auth-active');
   showPage('register');
-  alert(lang==='te'?'మీ Firebase account delete అయింది. ఈ ఫోన్‌లోని Khata data అలాగే ఉంది.':'Your Firebase account was deleted. Khata data on this phone has been preserved.');
+  if(cleanup.length){
+   alert((lang==='te'?'Firebase account తొలగించబడింది. కానీ కొన్ని local files తొలగించలేకపోయాం: ':'Firebase account was deleted, but some local files could not be removed: ')+cleanup.join(', ')+'. Please remove remaining files from Downloads/Daily Khata Book manually.');
+  }else{
+   alert(lang==='te'?'మీ Firebase account మరియు ఈ app లోని local data తొలగించబడ్డాయి. బయటకు share చేసిన copies ను సంబంధిత app/service లో విడిగా తొలగించండి.':'Your Firebase account and local app data have been deleted. Copies previously shared to other apps or services must be deleted separately there.');
+  }
  }catch(e){
   console.error('Account deletion:',e);
   const code=e?.code||'';
   if(code.includes('requires-recent-login')){
-   alert(lang==='te'?'భద్రత కోసం మళ్లీ Login చేసి, వెంటనే Delete Account ప్రయత్నించండి.':'For security, sign in again and retry Delete Account immediately.');
+   alert(lang==='te'?'భద్రత కోసం మళ్లీ Login చేసి, వెంటనే Delete Account ప్రయత్నించండి. మీ local data ఇంకా తొలగించలేదు.':'For security, sign in again and retry Delete Account immediately. Your local data has not been deleted.');
   }else{
    alert(auth().errorText(e));
   }
