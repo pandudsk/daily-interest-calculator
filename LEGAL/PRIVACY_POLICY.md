@@ -43,7 +43,7 @@ If enabled and permission is granted, the app can schedule local reminders for s
 
 Ledger records and local attachments remain on the device until the user deletes them, clears app storage, or uninstalls the app. Exported backups in Downloads or in another app/service are separate copies and may remain after local records are deleted.
 
-Firebase sign-in accounts are separate from local ledger data. **The current app version does not yet provide a complete in-app account-deletion flow.** Before public release, the developer must implement account deletion and publish a working web page where users can request deletion of their account and associated data. Until that is implemented, this policy is a draft and the app is not ready for Play Store submission.
+Firebase sign-in accounts are separate from local ledger data. The current source includes an in-app Delete Account action that permanently deletes the Firebase Authentication account while preserving the local Khata records and local attachments on the device. Exported backup files are separate copies and are not deleted by this action. Firebase may require the user to sign in again before allowing this security-sensitive action. Before public release, the developer must also publish and test a working external web page where users can request account deletion.
 
 For a privacy or deletion request, contact: **pandudsk@gmail.com**.
 
