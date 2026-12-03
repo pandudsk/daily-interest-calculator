@@ -487,6 +487,42 @@ jobs:
                 JSObject result=new JSObject();result.put("content",content.toString());call.resolve(result);
               } catch(Exception e){call.reject("Could not read backup file from Downloads",e);}
             }
+            @PluginMethod public void deleteAllAppData(PluginCall call) {
+              try {
+                // Remove every app-owned file in Downloads/Daily Khata Book, including
+                // backups, mirrored attachments and shop documents.
+                android.content.ContentResolver resolver=getContext().getContentResolver();
+                String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/";
+                String selection=MediaStore.MediaColumns.RELATIVE_PATH+" LIKE ?";
+                int deletedDownloads=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,selection,new String[]{relative+"%"});
+                // Also remove any item stored directly in the app folder.
+                deletedDownloads+=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                  MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{relative});
+                // Remove app-private backup snapshots and app files recursively.
+                java.io.File files=getContext().getFilesDir();
+                int deletedPrivate=deleteTreeContents(files);
+                // Stop scheduled backup work before reporting completion.
+                WorkManager.getInstance(getContext()).cancelUniqueWork("daily-khata-automatic-backup");
+                JSObject result=new JSObject();
+                result.put("deletedDownloadsFiles",deletedDownloads);
+                result.put("deletedPrivateFiles",deletedPrivate);
+                result.put("success",true);
+                call.resolve(result);
+              } catch(Exception e) {
+                call.reject("Could not completely delete Daily Khata Book files",e);
+              }
+            }
+            private int deleteTreeContents(java.io.File folder) throws java.io.IOException {
+              int count=0;
+              java.io.File[] children=folder.listFiles();
+              if(children==null)return 0;
+              for(java.io.File child:children){
+                if(child.isDirectory())count+=deleteTreeContents(child);
+                if(!child.delete())throw new java.io.IOException("Could not delete app file: "+child.getName());
+                count++;
+              }
+              return count;
+            }
           }
           JAVA
           cat > android/app/src/main/java/com/dintakurthi/dailyinterest/DailyKhataBackupWorker.java <<'JAVA'
