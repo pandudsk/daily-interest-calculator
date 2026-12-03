@@ -786,10 +786,10 @@ jobs:
           foreground.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           nodpi = root / "drawable-nodpi"
           nodpi.mkdir(parents=True, exist_ok=True)
-          foreground.save(nodpi / "ic_launcher_foreground.png", format="PNG", optimize=True)
+          foreground.save(nodpi / "daily_khata_launcher_foreground.png", format="PNG", optimize=True)
           adaptive = root / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
-          xml = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background" /><foreground android:drawable="@drawable/ic_launcher_foreground" /></adaptive-icon>'
+          xml = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/daily_khata_launcher_background" /><foreground android:drawable="@drawable/daily_khata_launcher_foreground" /></adaptive-icon>'
           (adaptive / "ic_launcher.xml").write_text(xml)
           (adaptive / "ic_launcher_round.xml").write_text(xml)
           PY
@@ -804,8 +804,8 @@ jobs:
           res = Path("android/app/src/main/res")
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
-          (values / "ic_launcher_background.xml").write_text("""<resources>
-            <color name="ic_launcher_background">#6D35B5</color>
+          (values / "daily_khata_launcher_background.xml").write_text("""<resources>
+            <color name="daily_khata_launcher_background">#6D35B5</color>
           </resources>
           """)
 
@@ -867,7 +867,7 @@ jobs:
           <resources>
             <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
               <item name="windowSplashScreenBackground">#6D35B5</item>
-              <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+              <item name="windowSplashScreenAnimatedIcon">@drawable/daily_khata_launcher_foreground</item>
               <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
             </style>
           </resources>
@@ -882,7 +882,7 @@ jobs:
           path = Path("android/app/build.gradle")
           text = path.read_text()
 
-          text, count1 = re.subn(r'versionCode\s+\d+', 'versionCode 49', text, count=1)
+          text, count1 = re.subn(r'versionCode\s+\d+', 'versionCode 50', text, count=1)
           text, count2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.47"', text, count=1)
 
           if count1 != 1 or count2 != 1:
@@ -894,7 +894,7 @@ jobs:
       - name: Generate app version metadata
         run: |
           cat > www/app-version.js <<'EOF'
-          window.APP_VERSION = { name: "1.47", code: 49 };
+          window.APP_VERSION = { name: "1.47", code: 50 };
           EOF
           npx cap copy android
 
@@ -930,15 +930,15 @@ jobs:
           foreground.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
           nodpi = root / "drawable-nodpi"
           nodpi.mkdir(parents=True, exist_ok=True)
-          foreground.save(nodpi / "ic_launcher_foreground.png", optimize=True)
+          foreground.save(nodpi / "daily_khata_launcher_foreground.png", optimize=True)
           adaptive = root / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
-          xml = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background" /><foreground android:drawable="@drawable/ic_launcher_foreground" /></adaptive-icon>'
+          xml = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/daily_khata_launcher_background" /><foreground android:drawable="@drawable/daily_khata_launcher_foreground" /></adaptive-icon>'
           (adaptive / "ic_launcher.xml").write_text(xml)
           (adaptive / "ic_launcher_round.xml").write_text(xml)
           values = root / "values"
           values.mkdir(parents=True, exist_ok=True)
-          (values / "ic_launcher_background.xml").write_text('<resources><color name="ic_launcher_background">#6D35B5</color></resources>')
+          (values / "daily_khata_launcher_background.xml").write_text('<resources><color name="daily_khata_launcher_background">#6D35B5</color></resources>')
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           text = manifest.read_text()
           match = re.search(r"<application[^>]*>", text)
@@ -949,7 +949,7 @@ jobs:
           tag = tag[:-1] + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">'
           manifest.write_text(text[:match.start()] + tag + text[match.end():])
           # Fail the build unless both adaptive and legacy logo resources are present.
-          for path in [adaptive/"ic_launcher.xml", adaptive/"ic_launcher_round.xml", nodpi/"ic_launcher_foreground.png"]:
+          for path in [adaptive/"ic_launcher.xml", adaptive/"ic_launcher_round.xml", nodpi/"daily_khata_launcher_foreground.png"]:
               if not path.is_file() or path.stat().st_size < 100:
                   raise SystemExit(f"Branded adaptive icon resource missing: {path}")
           print("Branded launcher icon re-applied after final Capacitor copy.")
@@ -1061,14 +1061,14 @@ jobs:
           test -s android/app/build/outputs/apk/release/app-release.apk
           test -s android/app/build/outputs/bundle/release/app-release.aab
           mkdir -p dist/store-release
-          cp android/app/build/outputs/apk/release/app-release.apk dist/store-release/Daily-Khata-Book-1.47-49-release.apk
-          cp android/app/build/outputs/bundle/release/app-release.aab dist/store-release/Daily-Khata-Book-1.47-49-release.aab
+          cp android/app/build/outputs/apk/release/app-release.apk dist/store-release/Daily-Khata-Book-1.47-50-release.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/store-release/Daily-Khata-Book-1.47-50-release.aab
           sha256sum dist/store-release/* > dist/store-release/SHA256SUMS.txt
           printf 'App: Daily Khata Book\\nPackage: com.dintakurthi.dailyinterest\\nVersion: 1.47\\nVersion code: 48\\nBuild type: signed release\\nFormats: APK, AAB\\n' > dist/store-release/RELEASE-INFO.txt
 
       - name: Upload Store Release Package Set
         uses: actions/upload-artifact@v4
         with:
-          name: daily-khata-book-store-release-v1.47-build49
+          name: daily-khata-book-store-release-v1.47-build50
           path: dist/store-release/*
           if-no-files-found: error
