@@ -1154,6 +1154,9 @@ $('settingsDeleteAccount').addEventListener('click',async()=>{
     if(key&&(key.startsWith('di_')||key.startsWith('dailykhata_')))storage.removeItem(key);
    }
   }
+  // Reset the live in-memory model too, so a later registration in this same
+  // process cannot re-save the just-deleted account's old ledger state.
+  state=blank();stagedTxFiles=[];storedStateValid=false;loadedStateKey='di_state';render();
   $('authGate').style.display='flex';
   document.body.classList.add('auth-active');
   showPage('register');
