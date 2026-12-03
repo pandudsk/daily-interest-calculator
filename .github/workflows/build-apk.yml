@@ -882,7 +882,7 @@ jobs:
           path = Path("android/app/build.gradle")
           text = path.read_text()
 
-          text, count1 = re.subn(r'versionCode\s+\d+', 'versionCode 48', text, count=1)
+          text, count1 = re.subn(r'versionCode\s+\d+', 'versionCode 49', text, count=1)
           text, count2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.47"', text, count=1)
 
           if count1 != 1 or count2 != 1:
@@ -894,7 +894,7 @@ jobs:
       - name: Generate app version metadata
         run: |
           cat > www/app-version.js <<'EOF'
-          window.APP_VERSION = { name: "1.47", code: 48 };
+          window.APP_VERSION = { name: "1.47", code: 49 };
           EOF
           npx cap copy android
 
@@ -1061,14 +1061,14 @@ jobs:
           test -s android/app/build/outputs/apk/release/app-release.apk
           test -s android/app/build/outputs/bundle/release/app-release.aab
           mkdir -p dist/store-release
-          cp android/app/build/outputs/apk/release/app-release.apk dist/store-release/Daily-Khata-Book-1.47-48-release.apk
-          cp android/app/build/outputs/bundle/release/app-release.aab dist/store-release/Daily-Khata-Book-1.47-48-release.aab
+          cp android/app/build/outputs/apk/release/app-release.apk dist/store-release/Daily-Khata-Book-1.47-49-release.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/store-release/Daily-Khata-Book-1.47-49-release.aab
           sha256sum dist/store-release/* > dist/store-release/SHA256SUMS.txt
           printf 'App: Daily Khata Book\\nPackage: com.dintakurthi.dailyinterest\\nVersion: 1.47\\nVersion code: 48\\nBuild type: signed release\\nFormats: APK, AAB\\n' > dist/store-release/RELEASE-INFO.txt
 
       - name: Upload Store Release Package Set
         uses: actions/upload-artifact@v4
         with:
-          name: daily-khata-book-store-release-v1.47-build48
+          name: daily-khata-book-store-release-v1.47-build49
           path: dist/store-release/*
           if-no-files-found: error
