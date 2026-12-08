@@ -30,6 +30,14 @@ npm install
 npm run build:bundles  # generate Firebase, storage, backup, share, print and reminder bundles
 npx cap add android   # only for a new clone without android/ folder
 npm run android:sync   # bundles first, then runs Capacitor sync
+
+# Configure Firebase for the generated Android project (same setup as CI)
+cp google-services.json android/app/google-services.json
+# In android/build.gradle, add inside buildscript.dependencies:
+# classpath 'com.google.gms:google-services:4.4.2'
+# At the end of android/app/build.gradle, add:
+# apply plugin: 'com.google.gms.google-services'
+
 cd android
 ./gradlew assembleDebug
 ```
