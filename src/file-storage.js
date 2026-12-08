@@ -50,7 +50,20 @@ async function importAll(rows){
  }
  const db=await openDb();
  await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error||new Error('Attachment import rolled back'));};try{store.clear();prepared.forEach(record=>store.put(record));}catch(error){try{tx.abort();}catch(_){}db.close();reject(error);}});
- for(const record of prepared){try{const mirrorUri=await mirrorToDownloads(record);await putLocal({...record,mirrorUri:mirrorUri||null,mirrorAttemptedAt:Date.now()});}catch(error){console.warn('Restored attachment remains in app storage; Downloads mirror failed',record.id,error);await putLocal({...record,mirrorAttemptedAt:Date.now()});}}
+ // The IndexedDB replacement above is the restore's source of truth. Downloads
+ // mirroring is best-effort only: a mirror/metadata failure must never turn a
+ // committed import into a failed restore or make the caller roll back good data.
+ for(const record of prepared){
+  try{
+   const mirrorUri=await mirrorToDownloads(record);
+   try{await putLocal({...record,mirrorUri:mirrorUri||null,mirrorAttemptedAt:Date.now()});}
+   catch(metadataError){console.warn('Restored attachment is safe in IndexedDB; mirror metadata update failed',record.id,metadataError);}
+  }catch(error){
+   console.warn('Restored attachment remains in app storage; Downloads mirror failed',record.id,error);
+   try{await putLocal({...record,mirrorUri:null,mirrorAttemptedAt:Date.now()});}
+   catch(metadataError){console.warn('Restored attachment is safe in IndexedDB; could not record mirror attempt',record.id,metadataError);}
+  }
+ }
  return true;
 }
 async function updateMirrorMetadataIfUnchanged(snapshot,metadata){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),request=store.get(snapshot.id);let updated=false;request.onsuccess=()=>{const current=request.result;if(!current||current.mirrorUri||current.mirrorAttemptedAt)return;const same=current.createdAt===snapshot.createdAt&&current.name===snapshot.name&&current.size===snapshot.size&&current.transactionId===snapshot.transactionId&&current.blob?.size===snapshot.blob?.size&&current.blob?.type===snapshot.blob?.type;if(!same)return;store.put({...current,...metadata});updated=true;};tx.oncomplete=()=>{db.close();resolve(updated)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error||new Error('Attachment migration update aborted'))};});}
