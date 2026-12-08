@@ -10,7 +10,8 @@ const PUBLIC_BACKUP_PATH = 'Download/Daily Khata Book/automatic-backup.json';
 async function shareBackup(json, filename) {
  if (!Capacitor.isNativePlatform()) throw new Error('Backup sharing is available only in the Android app.');
  const result = await Filesystem.writeFile({path:filename,data:json,directory:Directory.Cache,encoding:'utf8',recursive:true});
- await Share.share({title:'Daily Khata Book Backup',text:'Keep this backup file safe. It contains your customers and transactions.',url:result.uri,dialogTitle:'Share backup'});
+ try{await Share.share({title:'Daily Khata Book Backup',text:'Keep this backup file safe. It contains your customers and transactions.',url:result.uri,dialogTitle:'Share backup'});}
+ finally{try{await Filesystem.deleteFile({path:filename,directory:Directory.Cache});}catch(error){console.warn('Could not remove temporary backup transfer file',error);}}
  return true;
 }
 
@@ -37,10 +38,10 @@ async function readRaw(path=AUTO_BACKUP) {
  } catch (_) { return null; }
 }
 
-async function readDownloadsRaw() {
+async function readDownloadsRaw(uri=null) {
  if (!Capacitor.isNativePlatform() || !NativeBackupDownloads?.readDownloadsBackup) return null;
  try {
-  const result=await NativeBackupDownloads.readDownloadsBackup();
+  const result=await NativeBackupDownloads.readDownloadsBackup(uri?{uri}:{});
   return typeof result?.content==='string' && result.content.length ? result.content : null;
  } catch (_) { return null; }
 }
@@ -69,7 +70,7 @@ async function saveSafetyCopy(json, filename = AUTO_BACKUP) {
  if (filename===AUTO_BACKUP) {
   const publicCopy=await NativeBackupDownloads.saveToDownloads({filename:'automatic-backup.json',folder:'Backup/Automatic Backups',content:json});
   window.__dailyKhataBackupDownloadUri=publicCopy?.uri||null;
-  const downloadsVerified=await readDownloadsRaw();
+  const downloadsVerified=await readDownloadsRaw(publicCopy?.uri||null);
   if (downloadsVerified!==json) throw new Error('Phone Downloads backup could not be verified. The app-storage copy was saved, but the two-copy backup is incomplete.');
  }
  return {success:true,customers:incoming.customers,transactions:incoming.transactions,verified:true};
