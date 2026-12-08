@@ -1,0 +1,69 @@
+import { registerPlugin } from '@capacitor/core';
+const NativeBackupDownloads=registerPlugin('NativeBackupDownloads');
+const DB_NAME='daily-khata-files', STORE='files', DB_VERSION=1;
+function safeFolderPart(value,fallback='Customer'){
+ const cleaned=String(value||fallback).normalize('NFKC').replace(/[\\\\/:*?"<>|]/g,'_').replace(/[. ]+$/g,'').trim();
+ return (cleaned||fallback).slice(0,70);
+}
+function timestampForRecord(record){
+ const date=String(record.date||'').match(/^\d{4}-\d{2}-\d{2}$/)?record.date:new Date(record.createdAt||Date.now()).toISOString().slice(0,10);
+ const stamp=new Date(Number(record.createdAt)||Date.now());
+ const time=[stamp.getHours(),stamp.getMinutes(),stamp.getSeconds()].map(v=>String(v).padStart(2,'0')).join('-');
+ return {date,time};
+}
+async function mirrorToDownloads(record){
+ if(!record?.blob||!record?.id)return false;
+ const dataUrl=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result));fr.onerror=reject;fr.readAsDataURL(record.blob)});
+ const base64=dataUrl.split(',')[1]||'';
+ const sourceFolder=String(record.folder||'');
+ const isShopDocument=sourceFolder.startsWith('Shop Documents')||sourceFolder==='Document';
+ const isDebit=String(record.type||'').toLowerCase()==='debit'||sourceFolder.includes('Debits');
+ const side=isDebit?'Debits':'Credits';
+ const customerKey=safeFolderPart(String(record.customerId||'').slice(0,8),'legacy');
+ const customer=safeFolderPart(record.customerName,'Customer').slice(0,60);
+ const folder=isShopDocument?'Shop Documents':(record.customerId?side+'/'+customer+'__'+customerKey:side+'/'+customer);
+ const {date,time}=timestampForRecord(record);
+ const original=safeFolderPart(record.name||'attachment','attachment');
+ const filename=`${date}_${time}_${String(record.id).slice(0,8)}_${original}`;
+ const saved=await NativeBackupDownloads.saveFile({folder,filename,base64,mimeType:record.mimeType||record.blob.type||'application/octet-stream'});
+ return saved?.uri||null;
+}
+function openDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(STORE))db.createObjectStore(STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+async function put(record){
+ const db=await openDb();
+ await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({...record,blob:record.blob});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});
+ try{const mirrorUri=await mirrorToDownloads(record);if(mirrorUri){const saved=await get(record.id);await putLocal({...saved,mirrorUri});}}
+ catch(error){console.warn('Attachment mirror unavailable; IndexedDB copy remains available',record.id,error);try{const saved=await get(record.id);if(saved)await putLocal({...saved,mirrorAttemptedAt:Date.now()});}catch(markError){console.warn('Could not mark attachment mirror migration state',record.id,markError);}}
+ return true;
+}
+async function putLocal(record){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(record);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
+async function get(id){const db=await openDb();return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>{db.close();resolve(r.result||null)};r.onerror=()=>{db.close();reject(r.error)}});}
+async function all(){const db=await openDb();return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>{db.close();resolve(r.result||[])};r.onerror=()=>{db.close();reject(r.error)}});}
+async function remove(id){const record=await get(id);const db=await openDb();await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).delete(id);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});if(record?.mirrorUri&&NativeBackupDownloads?.deleteFile)try{await NativeBackupDownloads.deleteFile({uri:record.mirrorUri});}catch(error){console.warn('Could not delete mirrored attachment copy',error);}return true;}
+async function exportAll(){const rows=await all(),out=[];for(const r of rows){const dataUrl=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result));fr.onerror=reject;fr.readAsDataURL(r.blob)});const {blob,...meta}=r;out.push({...meta,dataUrl});}return out;}
+async function importAll(rows){
+ const prepared=[];
+ for(const r of rows||[]){
+  if(!r?.id||typeof r.dataUrl!=='string'||!/^data:[^,]+;base64,[A-Za-z0-9+/=\r\n]*$/i.test(r.dataUrl))throw new Error('Backup contains an invalid embedded attachment.');
+  const response=await fetch(r.dataUrl);if(!response.ok)throw new Error('Could not decode a backup attachment.');
+  const blob=await response.blob();const {dataUrl,...meta}=r;prepared.push({...meta,blob,mirrorUri:null});
+ }
+ const db=await openDb();
+ await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);store.clear();prepared.forEach(record=>store.put(record));tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error||new Error('Attachment import rolled back'));};});
+ for(const record of prepared){try{const mirrorUri=await mirrorToDownloads(record);await putLocal({...record,mirrorUri:mirrorUri||null,mirrorAttemptedAt:Date.now()});}catch(error){console.warn('Restored attachment remains in app storage; Downloads mirror failed',record.id,error);await putLocal({...record,mirrorAttemptedAt:Date.now()});}}
+ return true;
+}
+async function clearAll(){
+ const db=await openDb();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(STORE,'readwrite');
+  tx.objectStore(STORE).clear();
+  tx.oncomplete=()=>{db.close();resolve(true)};
+  tx.onerror=()=>{db.close();reject(tx.error)};
+  tx.onabort=()=>{db.close();reject(tx.error||new Error('Could not clear attachment database'))};
+ });
+ return true;
+}
+let mirrorMigration=null;
+async function mirrorExisting(){if(mirrorMigration)return mirrorMigration;mirrorMigration=(async()=>{const rows=await all();let copied=0,failed=0;for(const row of rows){if(row.mirrorUri||row.mirrorAttemptedAt)continue;try{const mirrorUri=await mirrorToDownloads(row);await putLocal({...row,mirrorUri:mirrorUri||null,mirrorAttemptedAt:Date.now()});if(mirrorUri)copied++;else failed++;}catch(e){failed++;try{await putLocal({...row,mirrorAttemptedAt:Date.now()});}catch(markError){console.warn('Could not mark file mirror attempt',row.id,markError);}console.warn('File mirror failed',row.id,e);}}return {copied,failed};})();try{return await mirrorMigration;}finally{mirrorMigration=null;}}
+window.KhataFileStore={put,get,all,remove,exportAll,importAll,clearAll,mirrorExisting,mirrorToDownloads};

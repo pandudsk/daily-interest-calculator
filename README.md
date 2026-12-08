@@ -27,8 +27,9 @@ Requirements: Node.js 20+, Java 21, Android SDK, Android Studio (optional for lo
 
 ```bash
 npm install
+npm run build:bundles  # generate Firebase, storage, backup, share, print and reminder bundles
 npx cap add android   # only for a new clone without android/ folder
-npx cap sync android
+npm run android:sync   # bundles first, then runs Capacitor sync
 cd android
 ./gradlew assembleDebug
 ```

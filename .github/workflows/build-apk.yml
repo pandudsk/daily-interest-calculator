@@ -1,10 +1,9 @@
-
-name: Build Daily Interest Android APK
+name: Build Daily Khata Book Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, release/v1.3-audit-share-print, v1.20-development, ui/design-6-navigation, feature/logo-cloud-backup, recovery/read-only-storage-key-rescue, build-525-last-backup-status, coderabbit-review-fixes ]
 
 jobs:
   build:
@@ -28,11 +27,949 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Bundle Firebase Authentication bridge
+        run: npx esbuild src/firebase-auth.js --bundle --format=esm --outfile=www/firebase-auth.bundle.js
+
+      - name: Bundle local file storage bridge
+        run: npx esbuild src/file-storage.js --bundle --format=iife --outfile=www/file-storage.bundle.js
+
+      - name: Bundle native backup bridge
+        run: npx esbuild src/native-backup.js --bundle --format=iife --global-name=NativeBackupBundle --outfile=www/native-backup.bundle.js
+
+      - name: Bundle native statement share bridge
+        run: npx esbuild src/native-share.js --bundle --format=iife --global-name=NativeShareBundle --outfile=www/native-share.bundle.js
+
+      - name: Bundle native print bridge
+        run: npx esbuild src/native-print.js --bundle --format=iife --global-name=NativePrintBundle --outfile=www/native-print.bundle.js
+      - name: Bundle native document reminders
+        run: npx esbuild src/native-reminders.js --bundle --format=iife --global-name=NativeRemindersBundle --outfile=www/native-reminders.bundle.js
+
+      - name: Bundle native Android App Lock bridge
+        run: npx esbuild src/native-app-lock.js --bundle --format=iife --outfile=www/native-app-lock.bundle.js
+
       - name: Add Android platform
         run: npx cap add android
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Configure Firebase Android SDK
+        run: |
+          cp google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("android/build.gradle")
+          text = root.read_text()
+          classpath = "classpath 'com.google.gms:google-services:4.4.2'"
+          if classpath not in text:
+              if "dependencies {" in text:
+                  text = text.replace("dependencies {", "dependencies {\n        " + classpath, 1)
+              else:
+                  text = "buildscript {\n    dependencies {\n        " + classpath + "\n    }\n}\n\n" + text
+              root.write_text(text)
+          app = Path("android/app/build.gradle")
+          app_text = app.read_text()
+          if "com.google.gms.google-services" not in app_text:
+              app_text += "\napply plugin: 'com.google.gms.google-services'\n"
+              app.write_text(app_text)
+          PY
+
+      - name: Register native Android PrintManager plugin
+        run: |
+          mkdir -p android/app/src/main/java/com/dintakurthi/dailyinterest
+          cat > android/app/src/main/java/com/dintakurthi/dailyinterest/MainActivity.java <<'EOF'
+          package com.dintakurthi.dailyinterest;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(NativePrintPlugin.class);
+                  registerPlugin(NativeBackupDownloadsPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+          cat > android/app/src/main/java/com/dintakurthi/dailyinterest/NativePrintPlugin.java <<'EOF'
+          package com.dintakurthi.dailyinterest;
+          import android.content.Context;
+          import android.print.PrintAttributes;
+          import android.print.PrintManager;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          @CapacitorPlugin(name = "NativePrint")
+          public class NativePrintPlugin extends Plugin {
+              private WebView printWebView;
+              @PluginMethod
+              public void print(PluginCall call) {
+                  final String html = call.getString("html");
+                  final String title = call.getString("title", "Daily Interest Statement");
+                  final String paper = call.getString("paperSize", "A4");
+                  if (html == null || html.trim().isEmpty()) {
+                      call.reject("Print content is empty");
+                      return;
+                  }
+                  getActivity().runOnUiThread(() -> {
+                      try {
+                          PrintManager manager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
+                          if (manager == null) { call.reject("Android Print Service is unavailable"); return; }
+                          printWebView = new WebView(getContext());
+                          printWebView.setBackgroundColor(android.graphics.Color.WHITE);
+                          printWebView.setWebViewClient(new WebViewClient() {
+                              @Override
+                              public void onPageFinished(WebView view, String url) {
+                                  try {
+                                      PrintAttributes.MediaSize media = PrintAttributes.MediaSize.ISO_A4;
+                                      if ("58mm".equals(paper)) media = new PrintAttributes.MediaSize("THERMAL_58", "58mm Thermal", 2280, 100000);
+                                      else if ("80mm".equals(paper)) media = new PrintAttributes.MediaSize("THERMAL_80", "80mm Thermal", 3150, 100000);
+                                      PrintAttributes attributes = new PrintAttributes.Builder()
+                                          .setMediaSize(media)
+                                          .setResolution(new PrintAttributes.Resolution("daily_interest", "Default", 300, 300))
+                                          .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                          .build();
+                                      manager.print(title, view.createPrintDocumentAdapter(title), attributes);
+                                      call.resolve();
+                                  } catch (Exception ex) { call.reject("Unable to open Android print dialog", ex); }
+                              }
+                          });
+                          printWebView.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+                      } catch (Exception ex) { call.reject("Unable to start Android printing", ex); }
+                  });
+              }
+          }
+          EOF
+          cat > android/app/src/main/java/com/dintakurthi/dailyinterest/NativeBackupDownloadsPlugin.java <<'JAVA'
+          package com.dintakurthi.dailyinterest;
+          import android.content.ContentValues;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import androidx.work.Constraints;
+          import androidx.work.ExistingPeriodicWorkPolicy;
+          import androidx.work.NetworkType;
+          import androidx.work.PeriodicWorkRequest;
+          import androidx.work.WorkManager;
+          import java.util.concurrent.TimeUnit;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import java.io.OutputStream;
+          @CapacitorPlugin(name="NativeBackupDownloads")
+          public class NativeBackupDownloadsPlugin extends Plugin {
+            @PluginMethod public void openKhataFolder(PluginCall call) {
+              try {
+                if (Build.VERSION.SDK_INT < 29) throw new Exception("Opening the shared Daily Khata Book folder requires Android 10 or later.");
+                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                intent.addFlags(android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                intent.addFlags(android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                if (Build.VERSION.SDK_INT >= 26) {
+                  Uri initial = android.provider.DocumentsContract.buildTreeDocumentUri(
+                    "com.android.externalstorage.documents", "primary:Download/Daily Khata Book");
+                  intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initial);
+                }
+                getActivity().startActivityForResult(intent, 7842);
+                JSObject result = new JSObject();
+                result.put("opened", true);
+                result.put("note", "Android folder picker opened at the Daily Khata Book location. Confirm the folder in the system picker.");
+                call.resolve(result);
+              } catch (Exception e) {
+                call.reject("Could not open Daily Khata Book in Android File Manager", e);
+              }
+            }
+            @PluginMethod public void openQuickShareReceiver(PluginCall call) {
+              try {
+                android.content.Intent intent = new android.content.Intent("com.google.android.gms.RECEIVE_NEARBY");
+                intent.setType("*/*");
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                android.content.pm.PackageManager pm = getContext().getPackageManager();
+                if (intent.resolveActivity(pm) == null) {
+                  throw new Exception("Quick Share is not available on this device.");
+                }
+                getActivity().startActivity(intent);
+                JSObject result = new JSObject();
+                result.put("opened", true);
+                result.put("destination", "Quick Share receive screen");
+                call.resolve(result);
+              } catch (Exception e) {
+                call.reject("Could not open the Quick Share receive screen. Check that Quick Share is available on this device.", e);
+              }
+            }
+            @PluginMethod public void ensureFolderStructure(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){JSObject result=new JSObject();result.put("created",false);result.put("supported",false);result.put("path","App-private storage only on Android below 10");call.resolve(result);return;}
+              try {
+                android.content.ContentResolver resolver=getContext().getContentResolver();
+                String[] folders=new String[]{"Backup","Backup/Automatic Backups","Backup/Manual","Shop Documents","Credit Bills","Debits","Credits","Reports","Document","Bills","Payments"};
+                for(String folder:folders){
+                  String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"+folder;
+                  String marker="Folder Info.txt";
+                  String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                  String[] args=new String[]{marker,relative+"/"};
+                  boolean exists=false;
+                  try(android.database.Cursor cursor=resolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
+                    exists=cursor!=null&&cursor.moveToFirst();
+                  }
+                  if(!exists){
+                    ContentValues values=new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME,marker);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE,"application/octet-stream");
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,relative);
+                    values.put(MediaStore.MediaColumns.IS_PENDING,1);
+                    Uri uri=resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+                    if(uri==null)throw new Exception("Could not create "+folder+" folder");
+                    try(OutputStream out=resolver.openOutputStream(uri)){if(out==null)throw new Exception("Could not initialize "+folder+" folder");out.write(("Daily Khata Book - "+folder.replace("/", " / ")+" folder").getBytes(java.nio.charset.StandardCharsets.UTF_8));}
+                    ContentValues done=new ContentValues();done.put(MediaStore.MediaColumns.IS_PENDING,0);resolver.update(uri,done,null,null);
+                  }
+                }
+                JSObject result=new JSObject();result.put("created",true);result.put("scheduled",false);result.put("path","Downloads/Daily Khata Book/Backup/Automatic Backups and Backup/Manual");call.resolve(result);
+              } catch(Exception e){call.reject("Could not create Daily Khata Book folders",e);}
+            }
+            @PluginMethod public void configureAutomaticBackup(PluginCall call) {
+              try {
+                String frequency=call.getString("frequency","Daily");
+                WorkManager manager=WorkManager.getInstance(getContext());
+                manager.cancelUniqueWork("daily-khata-automatic-backup");
+                if("Daily".equals(frequency)||"Weekly".equals(frequency)||"Monthly".equals(frequency)){
+                  long interval="Daily".equals(frequency)?1:("Weekly".equals(frequency)?7:30);
+                  Constraints constraints=new Constraints.Builder().setRequiredNetworkType(NetworkType.NOT_REQUIRED).build();
+                  PeriodicWorkRequest request=new PeriodicWorkRequest.Builder(DailyKhataBackupWorker.class,interval,TimeUnit.DAYS).setConstraints(constraints).build();
+                  manager.enqueueUniquePeriodicWork("daily-khata-automatic-backup",ExistingPeriodicWorkPolicy.REPLACE,request);
+                } else if(!"Manual".equals(frequency)&&!"Off".equals(frequency)) {
+                  throw new Exception("Unsupported backup frequency");
+                }
+                JSObject result=new JSObject();result.put("configured",true);result.put("frequency",frequency);call.resolve(result);
+              } catch(Exception e){call.reject("Could not configure automatic backup frequency",e);}
+            }
+            @PluginMethod public void ensureCustomerFolders(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){JSObject result=new JSObject();result.put("created",false);result.put("supported",false);call.resolve(result);return;}
+              try {
+                String customerId=call.getString("customerId","");
+                String customerName=call.getString("customerName","Customer");
+                String safeName=customerName.trim().replaceAll("[\\\\/:*?\\\"<>|]","_").replaceAll("[. ]+$","");
+                if(safeName.isEmpty())safeName="Customer";
+                if(safeName.length()>60)safeName=safeName.substring(0,60);
+                String idPart=customerId.replaceAll("[^A-Za-z0-9]","");
+                if(idPart.length()>8)idPart=idPart.substring(0,8);
+                if(idPart.isEmpty())idPart="legacy";
+                String[] folders=new String[]{"Credits/"+safeName+"__"+idPart,"Debits/"+safeName+"__"+idPart};
+                android.content.ContentResolver resolver=getContext().getContentResolver();
+                for(String folder:folders){
+                  String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"+folder;
+                  String marker="Folder Info.txt";
+                  String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                  String[] args=new String[]{marker,relative+"/"};
+                  boolean exists=false;
+                  try(android.database.Cursor cursor=resolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
+                    exists=cursor!=null&&cursor.moveToFirst();
+                  }
+                  if(!exists){
+                    ContentValues values=new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME,marker);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE,"text/plain");
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH,relative);
+                    values.put(MediaStore.MediaColumns.IS_PENDING,1);
+                    Uri uri=resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+                    if(uri==null)throw new Exception("Could not create "+folder);
+                    try(OutputStream out=resolver.openOutputStream(uri)){
+                      if(out==null)throw new Exception("Could not initialize "+folder);
+                      out.write("Daily Khata Book customer folder".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    ContentValues done=new ContentValues();done.put(MediaStore.MediaColumns.IS_PENDING,0);resolver.update(uri,done,null,null);
+                  }
+                }
+                JSObject result=new JSObject();result.put("created",true);result.put("customerId",customerId);call.resolve(result);
+              } catch(Exception e){call.reject("Could not create customer Credit and Debit folders",e);}
+            }
+            @PluginMethod public void saveToDownloads(PluginCall call) {
+              String filename=call.getString("filename","Khata-Manual.json");
+              String content=call.getString("content");
+              String backupFolder=call.getString("folder","Root");
+              boolean replaceExisting=call.getBoolean("replaceExisting",false);
+              if(content==null||content.trim().isEmpty()){call.reject("Backup content is empty");return;}
+              if(!"Root".equals(backupFolder)&&!"Backup".equals(backupFolder)&&!"Backup/Automatic Backups".equals(backupFolder)&&!"Backup/Manual".equals(backupFolder)){call.reject("Invalid backup destination");return;}
+              if(Build.VERSION.SDK_INT<29){call.reject("Public Downloads backup requires Android 10 or later");return;}
+              Uri staged=null;
+              try {
+                String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book"+("Root".equals(backupFolder)?"":"/"+backupFolder)+"/";
+                android.content.ContentResolver resolver=getContext().getContentResolver();
+                Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                java.util.ArrayList<Uri> previous=new java.util.ArrayList<>();
+                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{filename,relative},MediaStore.MediaColumns.DATE_MODIFIED+" DESC")){
+                  if(cursor!=null)while(cursor.moveToNext())previous.add(Uri.withAppendedPath(collection,cursor.getString(0)));
+                }
+                String finalName=filename;
+                if(!replaceExisting&&!previous.isEmpty()){
+                  int dot=filename.lastIndexOf('.');String stem=dot>0?filename.substring(0,dot):filename;String ext=dot>0?filename.substring(dot):"";
+                  int suffix=1;boolean exists=true;
+                  while(exists){finalName=stem+" ("+suffix+")"+ext;suffix++;try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{finalName,relative},null)){exists=cursor!=null&&cursor.moveToFirst();}}
+                }
+                String stagedName=replaceExisting?filename+".pending-"+java.util.UUID.randomUUID().toString():finalName;
+                ContentValues values=new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME,stagedName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE,"application/json");
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,relative);
+                values.put(MediaStore.MediaColumns.IS_PENDING,1);
+                staged=resolver.insert(collection,values);
+                if(staged==null)throw new Exception("Could not create a staged backup file in Downloads");
+                byte[] expected=content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                try(OutputStream out=resolver.openOutputStream(staged,"w")){
+                  if(out==null)throw new Exception("Could not open the staged backup file");
+                  out.write(expected);out.flush();
+                }
+                java.io.ByteArrayOutputStream verify=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=resolver.openInputStream(staged)){
+                  if(in==null)throw new Exception("Staged backup could not be reopened for verification");
+                  byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)verify.write(buffer,0,count);
+                }
+                if(!java.util.Arrays.equals(expected,verify.toByteArray()))throw new Exception("Backup verification failed: staged file contents do not match");
+                ContentValues publish=new ContentValues();publish.put(MediaStore.MediaColumns.DISPLAY_NAME,finalName);publish.put(MediaStore.MediaColumns.IS_PENDING,0);
+                if(resolver.update(staged,publish,null,null)<=0)throw new Exception("Could not publish the verified backup");
+                if(replaceExisting)for(Uri old:previous){if(!old.equals(staged))try{resolver.delete(old,null,null);}catch(Exception ignored){}}
+                JSObject result=new JSObject();result.put("uri",staged.toString());result.put("verified",true);result.put("bytes",expected.length);result.put("filename",finalName);result.put("path","Downloads/Daily Khata Book"+("Root".equals(backupFolder)?"":"/"+backupFolder)+"/"+finalName);call.resolve(result);
+              } catch(Exception e){if(staged!=null)try{getContext().getContentResolver().delete(staged,null,null);}catch(Exception ignored){}call.reject("Could not save and verify backup in Downloads",e);}
+            }
+            @PluginMethod public void saveFile(PluginCall call) {
+              String requestedFolder=call.getString("folder","Credit Bills");
+              String filename=call.getString("filename","attachment.bin");
+              String base64=call.getString("base64");
+              String mime=call.getString("mimeType","application/octet-stream");
+              if(base64==null){call.reject("File content is missing");return;}
+              if(Build.VERSION.SDK_INT<29){call.reject("Public Downloads attachments require Android 10 or later");return;}
+              try {
+                String normalized=requestedFolder.replace('\\','/').trim();
+                String[] parts=normalized.split("/");
+                java.util.ArrayList<String> safeParts=new java.util.ArrayList<>();
+                for(String part:parts){
+                  String safe=part.trim().replaceAll("[\\\\/:*?\\\"<>|]","_").replaceAll("[. ]+$","");
+                  if(safe.isEmpty()||".".equals(safe)||"..".equals(safe))continue;
+                  safeParts.add(safe.length()>70?safe.substring(0,70):safe);
+                }
+                if(safeParts.isEmpty())throw new Exception("A valid destination folder is required");
+                String root=safeParts.get(0);
+                if("Document".equals(root))safeParts.set(0,"Shop Documents");
+                else if("Bills".equals(root))safeParts.set(0,"Credit Bills");
+                else if("Payments".equals(root))safeParts.set(0,"Debits");
+                else if(!"Shop Documents".equals(root)&&!"Credit Bills".equals(root)&&!"Debits".equals(root)&&!"Credits".equals(root)&&!"Reports".equals(root))
+                  throw new Exception("Unsupported Daily Khata Book folder");
+                String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"+android.text.TextUtils.join("/",safeParts);
+                String safeFilename=filename.replaceAll("[\\\\/:*?\\\"<>|]","_").replaceAll("[. ]+$","");
+                if(safeFilename.isEmpty())safeFilename="attachment.bin";
+                android.content.ContentResolver resolver=getContext().getContentResolver();
+                ContentValues values=new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME,safeFilename);
+                values.put(MediaStore.MediaColumns.MIME_TYPE,mime);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH,relative);
+                values.put(MediaStore.MediaColumns.IS_PENDING,1);
+                Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                Uri target=null;
+                java.util.ArrayList<Uri> duplicates=new java.util.ArrayList<>();
+                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{safeFilename,relative+"/"},null)){
+                  if(cursor!=null)while(cursor.moveToNext()){
+                    Uri found=Uri.withAppendedPath(collection,cursor.getString(0));
+                    if(target==null)target=found;else duplicates.add(found);
+                  }
+                }
+                if(target==null)target=resolver.insert(collection,values);
+                else { ContentValues pending=new ContentValues();pending.put(MediaStore.MediaColumns.IS_PENDING,1);resolver.update(target,pending,null,null); }
+                if(target==null)throw new Exception("Could not create or update file in Downloads");
+                try(OutputStream out=resolver.openOutputStream(target,"w")){
+                  if(out==null)throw new Exception("Could not open output file");
+                  out.write(android.util.Base64.decode(base64,android.util.Base64.DEFAULT));out.flush();
+                }
+                ContentValues done=new ContentValues();done.put(MediaStore.MediaColumns.IS_PENDING,0);
+                resolver.update(target,done,null,null);
+                for(Uri duplicate:duplicates)resolver.delete(duplicate,null,null);
+                if("shop-profile-photo.jpg".equals(safeFilename)){
+                  try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{"shop-photo",relative+"/"},null)){
+                    if(cursor!=null)while(cursor.moveToNext())resolver.delete(Uri.withAppendedPath(collection,cursor.getString(0)),null,null);
+                  }
+                }
+                JSObject result=new JSObject();result.put("uri",target.toString());result.put("path","Downloads/Daily Khata Book/"+android.text.TextUtils.join("/",safeParts)+"/"+safeFilename);call.resolve(result);
+              } catch(Exception e){call.reject("Could not copy file into Downloads",e);}
+            }
+            @PluginMethod public void deleteFile(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.resolve(new JSObject());return;}
+              String value=call.getString("uri");
+              if(value==null||value.trim().isEmpty()){call.reject("File URI is missing");return;}
+              try{int deleted=getContext().getContentResolver().delete(Uri.parse(value),null,null);if(deleted==0)throw new Exception("Managed Downloads copy was not found");JSObject result=new JSObject();result.put("deleted",true);call.resolve(result);}
+              catch(Exception e){call.reject("Could not delete managed Downloads copy",e);}
+            }
+            @PluginMethod public void updateBackupSnapshot(PluginCall call) {
+              String content=call.getString("content");
+              if(content==null||content.trim().isEmpty()){call.reject("Backup snapshot is empty");return;}
+              try {
+                java.io.File file=new java.io.File(getContext().getFilesDir(),"khata-backup-snapshot.json");
+                try(java.io.FileOutputStream out=new java.io.FileOutputStream(file,false)){out.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));out.getFD().sync();}
+                JSObject result=new JSObject();result.put("saved",true);result.put("bytes",file.length());call.resolve(result);
+              } catch(Exception e){call.reject("Could not update background backup snapshot",e);}
+            }
+            @PluginMethod public void listBackupFiles(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.reject("Downloads backup archive requires Android 10 or later");return;}
+              try {
+                com.getcapacitor.JSArray files=new com.getcapacitor.JSArray();
+                android.content.ContentResolver resolver=getContext().getContentResolver();
+                String[] folders=new String[]{"","Backup","Backup/Automatic Backups","Backup/Manual"};
+                for(String folder:folders){
+                  String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book"+(folder.isEmpty()?"":"/"+folder)+"/";
+                  String selection=MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                  try(android.database.Cursor cursor=resolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                    new String[]{MediaStore.MediaColumns._ID,MediaStore.MediaColumns.DISPLAY_NAME,MediaStore.MediaColumns.DATE_MODIFIED,MediaStore.MediaColumns.SIZE},selection,new String[]{relative},MediaStore.MediaColumns.DATE_MODIFIED+" DESC")){
+                    if(cursor!=null)while(cursor.moveToNext()){
+                      String name=cursor.getString(1);if(name==null||!name.toLowerCase(java.util.Locale.ROOT).endsWith(".json"))continue;
+                      JSObject item=new JSObject();item.put("name",name);item.put("folder",folder.isEmpty()?"Root":folder);item.put("modified",cursor.getLong(2));item.put("size",cursor.getLong(3));
+                      item.put("uri",Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI,cursor.getString(0)).toString());files.put(item);
+                    }
+                  }
+                }
+                JSObject result=new JSObject();result.put("files",files);call.resolve(result);
+              } catch(Exception e){call.reject("Could not list backup files",e);}
+            }
+            @PluginMethod public void readBackupFile(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.reject("Downloads backup archive requires Android 10 or later");return;}
+              String filename=call.getString("filename");
+              String folder=call.getString("folder","Backup");
+              if(filename==null||filename.contains("/")||filename.contains("\\")||(!"Root".equals(folder)&&!"Backup".equals(folder)&&!"Backup/Automatic Backups".equals(folder)&&!"Backup/Manual".equals(folder))){call.reject("Invalid backup file selection");return;}
+              try {
+                android.content.ContentResolver resolver=getContext().getContentResolver();Uri target=null;
+                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                String[] args=new String[]{filename,Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book"+("Root".equals(folder)?"":"/"+folder)+"/"};
+                try(android.database.Cursor cursor=resolver.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
+                  if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI,cursor.getString(0));
+                }
+                if(target==null){call.reject("Backup file not found");return;}
+                java.io.ByteArrayOutputStream content=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=resolver.openInputStream(target)){
+                  if(in==null)throw new Exception("Could not open backup file for verification");
+                  byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)content.write(buffer,0,count);
+                }
+                JSObject result=new JSObject();result.put("content",new String(content.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));call.resolve(result);
+              } catch(Exception e){call.reject("Could not read selected backup",e);}
+            }
+            @PluginMethod public void openBackup(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.reject("Opening a Downloads backup requires Android 10 or later");return;}
+              try {
+                android.content.ContentResolver resolver=getContext().getContentResolver();
+                Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                Uri target=null;
+                String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic Backups/"};
+                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
+                  if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
+                }
+                if(target==null){
+                  args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"};
+                  try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
+                    if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
+                  }
+                }
+                if(target==null){call.reject("Automatic backup file not found in Downloads");return;}
+                android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                intent.setDataAndType(target,"application/json");
+                intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                getActivity().startActivity(android.content.Intent.createChooser(intent,"Open Daily Khata Book backup"));
+                JSObject result=new JSObject();result.put("opened",true);call.resolve(result);
+              } catch(Exception e){call.reject("Could not open backup file",e);}
+            }
+            @PluginMethod public void readDownloadsBackup(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.reject("Downloads backup requires Android 10 or later");return;}
+              try {
+                android.content.ContentResolver resolver=getContext().getContentResolver();
+                Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                String requestedUri=call.getString("uri");
+                Uri target=requestedUri==null?null:Uri.parse(requestedUri);
+                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                if(target==null){
+                  String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic Backups/"};
+                  try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
+                    if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
+                  }
+                }
+                if(target==null){
+                  String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"};
+                  try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
+                    if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
+                  }
+                }
+                if(target==null){call.reject("Automatic backup file not found in Downloads");return;}
+                java.io.ByteArrayOutputStream content=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=resolver.openInputStream(target)){
+                  if(in==null)throw new Exception("Could not open automatic backup");
+                  byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)content.write(buffer,0,count);
+                }
+                JSObject result=new JSObject();result.put("content",new String(content.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));result.put("uri",target.toString());call.resolve(result);
+              } catch(Exception e){call.reject("Could not read backup file from Downloads",e);}
+            }
+            @PluginMethod public void deleteAllAppData(PluginCall call) {
+              try {
+                int deletedDownloads=0;
+                if(Build.VERSION.SDK_INT>=29){
+                  android.content.ContentResolver resolver=getContext().getContentResolver();
+                  String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/";
+                  String selection=MediaStore.MediaColumns.RELATIVE_PATH+" LIKE ?";
+                  deletedDownloads=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,selection,new String[]{relative+"%"});
+                  deletedDownloads+=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{relative});
+                }
+                // Remove app-private backup snapshots and app files recursively.
+                java.io.File files=getContext().getFilesDir();
+                int deletedPrivate=deleteTreeContents(files);
+                int deletedCache=deleteTreeContents(getContext().getCacheDir());
+                // Stop scheduled backup work before reporting completion.
+                WorkManager.getInstance(getContext()).cancelUniqueWork("daily-khata-automatic-backup");
+                JSObject result=new JSObject();
+                result.put("deletedDownloadsFiles",deletedDownloads);
+                result.put("deletedPrivateFiles",deletedPrivate);
+                result.put("deletedCacheFiles",deletedCache);
+                result.put("success",true);
+                call.resolve(result);
+              } catch(Exception e) {
+                call.reject("Could not completely delete Daily Khata Book files",e);
+              }
+            }
+            private int deleteTreeContents(java.io.File folder) throws java.io.IOException {
+              int count=0;
+              java.io.File[] children=folder.listFiles();
+              if(children==null)return 0;
+              for(java.io.File child:children){
+                if(child.isDirectory())count+=deleteTreeContents(child);
+                if(!child.delete())throw new java.io.IOException("Could not delete app file: "+child.getName());
+                count++;
+              }
+              return count;
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/dintakurthi/dailyinterest/DailyKhataBackupWorker.java <<'JAVA'
+          package com.dintakurthi.dailyinterest;
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.net.Uri;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import androidx.annotation.NonNull;
+          import androidx.work.Worker;
+          import androidx.work.WorkerParameters;
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
+          public class DailyKhataBackupWorker extends Worker {
+            public DailyKhataBackupWorker(@NonNull Context context,@NonNull WorkerParameters params){super(context,params);}
+            @NonNull @Override public Result doWork(){
+              if(android.os.Build.VERSION.SDK_INT<29)return Result.failure();
+              try{
+                File snapshot=new File(getApplicationContext().getFilesDir(),"khata-backup-snapshot.json");
+                if(!snapshot.isFile()||snapshot.length()==0)return Result.retry();
+                byte[] data=new byte[(int)snapshot.length()];
+                try(FileInputStream in=new FileInputStream(snapshot)){int offset=0,n;while(offset<data.length&&(n=in.read(data,offset,data.length-offset))>0)offset+=n;if(offset!=data.length)return Result.retry();}
+                String json=new String(data,StandardCharsets.UTF_8);
+                org.json.JSONObject parsed=new org.json.JSONObject(json);
+                if(!parsed.has("customers")||!parsed.has("settings"))return Result.failure();
+                java.text.SimpleDateFormat iso=new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US);
+                iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+                parsed.put("exportedAt",iso.format(new Date()));
+                parsed.put("backupCreatedAt",iso.format(new Date()));
+                json=parsed.toString();
+                Context context=getApplicationContext();android.content.ContentResolver resolver=context.getContentResolver();
+                String folder=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic Backups";
+                String stamp=new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss",Locale.US).format(new Date());
+                writeFile(resolver,folder,"Khata-Auto-"+stamp+".json",json);
+                writeFile(resolver,folder,"automatic-backup.json",json);
+                return Result.success();
+              }catch(Exception e){android.util.Log.e("DailyKhataBackup","Daily backup failed",e);return Result.retry();}
+            }
+            private void writeFile(android.content.ContentResolver resolver,String folder,String name,String content)throws Exception{
+              Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+              String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+              java.util.ArrayList<Uri> previous=new java.util.ArrayList<>();
+              try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{name,folder+"/"},null)){
+                if(cursor!=null)while(cursor.moveToNext())previous.add(Uri.withAppendedPath(collection,cursor.getString(0)));
+              }
+              String finalName=name;
+              if(!"automatic-backup.json".equals(name)&&!previous.isEmpty()){
+                int dot=name.lastIndexOf('.');String stem=dot>0?name.substring(0,dot):name,ext=dot>0?name.substring(dot):"";
+                int suffix=1;boolean exists=true;
+                while(exists){finalName=stem+" ("+suffix+")"+ext;suffix++;try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{finalName,folder+"/"},null)){exists=cursor!=null&&cursor.moveToFirst();}}
+              }
+              String stagedName="automatic-backup.json".equals(name)?name+".pending-"+java.util.UUID.randomUUID().toString():finalName;
+              Uri staged=null;
+              try{
+                ContentValues values=new ContentValues();values.put(MediaStore.MediaColumns.DISPLAY_NAME,stagedName);values.put(MediaStore.MediaColumns.MIME_TYPE,"application/json");values.put(MediaStore.MediaColumns.RELATIVE_PATH,folder);values.put(MediaStore.MediaColumns.IS_PENDING,1);
+                staged=resolver.insert(collection,values);
+                if(staged==null)throw new Exception("Could not create staged backup "+name);
+                byte[] expected=content.getBytes(StandardCharsets.UTF_8);
+                try(OutputStream out=resolver.openOutputStream(staged,"w")){if(out==null)throw new Exception("Could not write "+name);out.write(expected);out.flush();}
+                java.io.ByteArrayOutputStream verify=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=resolver.openInputStream(staged)){if(in==null)throw new Exception("Could not verify "+name);byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)verify.write(buffer,0,count);}
+                if(!java.util.Arrays.equals(expected,verify.toByteArray()))throw new Exception("Backup verification failed for "+name);
+                ContentValues publish=new ContentValues();publish.put(MediaStore.MediaColumns.DISPLAY_NAME,finalName);publish.put(MediaStore.MediaColumns.IS_PENDING,0);
+                if(resolver.update(staged,publish,null,null)<=0)throw new Exception("Could not publish "+name);
+                if("automatic-backup.json".equals(name))for(Uri old:previous)if(!old.equals(staged))try{resolver.delete(old,null,null);}catch(Exception ignored){}
+              }catch(Exception error){if(staged!=null)try{resolver.delete(staged,null,null);}catch(Exception ignored){}throw error;}
+            }
+          }
+          JAVA
+
+      - name: Add native Android PrintManager plugin
+        run: |
+          mkdir -p android/app/src/main/java/com/dintakurthi/dailyinterest
+          cat > android/app/src/main/java/com/dintakurthi/dailyinterest/NativePrintPlugin.java <<'JAVA'
+          package com.dintakurthi.dailyinterest;
+          import android.content.Context;
+          import android.print.PrintAttributes;
+          import android.print.PrintManager;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          @CapacitorPlugin(name="NativePrint")
+          public class NativePrintPlugin extends Plugin {
+           @PluginMethod public void printPdf(PluginCall call) {
+           final String base64=call.getString("base64","");
+           final String title=call.getString("title","Daily Interest Statement");
+           if(base64.isEmpty()){call.reject("PDF content is empty");return;}
+           getActivity().runOnUiThread(()->{
+            java.io.File source=null;
+            try {
+             byte[] bytes=android.util.Base64.decode(base64,android.util.Base64.DEFAULT);
+             source=new java.io.File(getContext().getCacheDir(),"statement-print-"+System.currentTimeMillis()+".pdf");
+             try(java.io.FileOutputStream out=new java.io.FileOutputStream(source)){out.write(bytes);out.getFD().sync();}
+             final java.io.File pdfFile=source;
+             android.print.PrintManager pm=(android.print.PrintManager)getContext().getSystemService(Context.PRINT_SERVICE);
+             if(pm==null)throw new Exception("Android print service is unavailable");
+             android.graphics.pdf.PdfRenderer renderer=new android.graphics.pdf.PdfRenderer(android.os.ParcelFileDescriptor.open(pdfFile,android.os.ParcelFileDescriptor.MODE_READ_ONLY));
+             final int pageCount=renderer.getPageCount();renderer.close();
+             android.print.PrintDocumentAdapter adapter=new android.print.PrintDocumentAdapter(){
+              @Override public void onLayout(android.print.PrintAttributes oldA,android.print.PrintAttributes newA,android.os.CancellationSignal cancel,LayoutResultCallback cb,android.os.Bundle extras){
+               if(cancel.isCanceled()){cb.onLayoutCancelled();return;}
+               android.print.PrintDocumentInfo info=new android.print.PrintDocumentInfo.Builder(title+".pdf").setContentType(android.print.PrintDocumentInfo.CONTENT_TYPE_DOCUMENT).setPageCount(pageCount).build();
+               cb.onLayoutFinished(info,true);
+              }
+              @Override public void onWrite(android.print.PageRange[] ranges,android.os.ParcelFileDescriptor destination,android.os.CancellationSignal cancel,WriteResultCallback cb){
+               android.graphics.pdf.PdfRenderer input=null;android.graphics.pdf.PdfDocument output=new android.graphics.pdf.PdfDocument();
+               java.util.ArrayList<android.print.PageRange> written=new java.util.ArrayList<>();
+               try(android.os.ParcelFileDescriptor sourceFd=android.os.ParcelFileDescriptor.open(pdfFile,android.os.ParcelFileDescriptor.MODE_READ_ONLY);java.io.OutputStream out=new java.io.FileOutputStream(destination.getFileDescriptor())){
+                input=new android.graphics.pdf.PdfRenderer(sourceFd);
+                java.util.ArrayList<Integer> selected=new java.util.ArrayList<>();
+                if(ranges==null||ranges.length==0||(ranges.length==1&&ranges[0].equals(android.print.PageRange.ALL_PAGES))){for(int i=0;i<pageCount;i++)selected.add(i);}
+                else for(android.print.PageRange range:ranges){int first=Math.max(0,range.getStart()),last=Math.min(pageCount-1,range.getEnd());for(int i=first;i<=last;i++)if(!selected.contains(i))selected.add(i);}
+                for(int index:selected){
+                 if(cancel.isCanceled()){cb.onWriteCancelled();return;}
+                 android.graphics.pdf.PdfRenderer.Page page=input.openPage(index);
+                 android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(page.getWidth(),page.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+                 page.render(bitmap,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
+                 android.graphics.pdf.PdfDocument.Page outPage=output.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(bitmap.getWidth(),bitmap.getHeight(),written.size()+1).create());
+                 outPage.getCanvas().drawBitmap(bitmap,0,0,null);output.finishPage(outPage);bitmap.recycle();page.close();
+                 written.add(new android.print.PageRange(index,index));
+                }
+                output.writeTo(out);out.flush();
+                android.print.PageRange[] actual=written.toArray(new android.print.PageRange[0]);
+                cb.onWriteFinished(actual);
+               }catch(Exception e){cb.onWriteFailed(e.getMessage());}
+               finally{if(input!=null)input.close();output.close();}
+              }
+              @Override public void onFinish(){if(pdfFile.exists()&&!pdfFile.delete())android.util.Log.w("DailyKhataPrint","Could not delete temporary statement PDF");super.onFinish();}
+             };
+             pm.print(title,adapter,new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).setResolution(new android.print.PrintAttributes.Resolution("default","Default",300,300)).setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS).build());
+             JSObject result=new JSObject();result.put("started",true);call.resolve(result);
+            } catch(Exception e){if(source!=null&&source.exists())source.delete();call.reject("Unable to print PDF",e);}
+           });
+          }
+          @PluginMethod public void print(PluginCall call) {
+            final String html=call.getString("html","");
+            final String title=call.getString("title","Daily Interest Statement");
+            final String paper=call.getString("paperSize","A4");
+            if(html.isEmpty()){call.reject("Print content is empty");return;}
+            getActivity().runOnUiThread(()->{
+             try {
+              WebView printView=new WebView(getContext());
+              printView.getSettings().setJavaScriptEnabled(false);
+              printView.setWebViewClient(new WebViewClient(){
+               private boolean finished=false;
+               @Override public void onPageFinished(WebView view,String url){
+                if(finished)return;finished=true;
+                try{
+                 PrintManager pm=(PrintManager)getContext().getSystemService(Context.PRINT_SERVICE);
+                 if(pm==null)throw new Exception("Android print service is unavailable");
+                 PrintAttributes.MediaSize media=PrintAttributes.MediaSize.ISO_A4;
+                 if("58mm".equals(paper))media=new PrintAttributes.MediaSize("THERMAL_58","58mm Thermal",2283,11000);
+                 else if("80mm".equals(paper))media=new PrintAttributes.MediaSize("THERMAL_80","80mm Thermal",3150,11000);
+                 PrintAttributes attrs=new PrintAttributes.Builder().setMediaSize(media).setResolution(new PrintAttributes.Resolution("default","Default",300,300)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build();
+                 pm.print(title,view.createPrintDocumentAdapter(title),attrs);
+                 JSObject result=new JSObject();result.put("started",true);call.resolve(result);
+                }catch(Exception error){call.reject("Android print service failed",error);}
+               }
+              });
+              printView.loadDataWithBaseURL(null,html,"text/html","UTF-8",null);
+             }catch(Exception e){call.reject("Android print service failed",e);}
+            });
+           }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/dintakurthi/dailyinterest/MainActivity.java <<'JAVA'
+          package com.dintakurthi.dailyinterest;
+          import android.os.Bundle;
+          import android.graphics.Color;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(NativePrintPlugin.class);
+              registerPlugin(NativeBackupDownloadsPlugin.class);
+              registerPlugin(NativeAppLockPlugin.class);
+              super.onCreate(savedInstanceState);
+              getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+              WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
+              getWindow().setStatusBarColor(Color.rgb(109, 53, 181));
+              getWindow().setNavigationBarColor(Color.rgb(81, 37, 143));
+              getWindow().getDecorView().setSystemUiVisibility(0);
+            }
+          }
+          
+          JAVA
+          cat > android/app/src/main/java/com/dintakurthi/dailyinterest/NativeAppLockPlugin.java <<'JAVA'
+          package com.dintakurthi.dailyinterest;
+          
+          import android.app.KeyguardManager;
+          import android.content.Context;
+          import android.os.Build;
+          import androidx.biometric.BiometricManager;
+          import androidx.biometric.BiometricPrompt;
+          import androidx.core.content.ContextCompat;
+          import androidx.fragment.app.FragmentActivity;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          
+          @CapacitorPlugin(name = "NativeAppLock")
+          public class NativeAppLockPlugin extends Plugin {
+              @PluginMethod
+              public void checkDeviceSecurity(PluginCall call) {
+                  KeyguardManager keyguard = (KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE);
+                  boolean secure = keyguard != null && keyguard.isDeviceSecure();
+                  JSObject result = new JSObject();
+                  result.put("secure", secure);
+                  call.resolve(result);
+              }
+          
+              @PluginMethod
+              public void setEnabled(PluginCall call) {
+                  boolean enabled = call.getBoolean("enabled", false);
+                  getContext().getSharedPreferences("daily_khata_security", Context.MODE_PRIVATE)
+                      .edit().putBoolean("app_lock_enabled", enabled).apply();
+                  call.resolve();
+              }
+          
+              @PluginMethod
+              public void authenticate(PluginCall call) {
+                  KeyguardManager keyguard = (KeyguardManager) getContext().getSystemService(Context.KEYGUARD_SERVICE);
+                  if (keyguard == null || !keyguard.isDeviceSecure()) {
+                      call.reject("Set a secure screen lock on this device first.");
+                      return;
+                  }
+                  getActivity().runOnUiThread(() -> {
+                      try {
+                          BiometricPrompt prompt = new BiometricPrompt(
+                              (FragmentActivity) getActivity(),
+                              ContextCompat.getMainExecutor(getContext()),
+                              new BiometricPrompt.AuthenticationCallback() {
+                                  @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                                      call.resolve();
+                                  }
+                                  @Override public void onAuthenticationError(int code, CharSequence message) {
+                                      call.reject(message == null ? "Authentication cancelled" : message.toString());
+                                  }
+                                  @Override public void onAuthenticationFailed() {
+                                      // Keep the system prompt open; the user can retry fingerprint.
+                                  }
+                              }
+                          );
+                          BiometricPrompt.PromptInfo.Builder builder = new BiometricPrompt.PromptInfo.Builder()
+                              .setTitle("Unlock Daily Khata Book")
+                              .setSubtitle("Verify your identity to access your ledger");
+                          if (Build.VERSION.SDK_INT >= 30) {
+                              builder.setAllowedAuthenticators(
+                                  BiometricManager.Authenticators.BIOMETRIC_STRONG |
+                                  BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                              );
+                          } else {
+                              builder.setDeviceCredentialAllowed(true);
+                          }
+                          prompt.authenticate(builder.build());
+                      } catch (Exception error) {
+                          call.reject("Unable to start Android authentication.", error);
+                      }
+                  });
+              }
+          }
+          
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle")
+          text = path.read_text()
+          dependencies = [
+              'implementation "androidx.biometric:biometric:1.1.0"',
+              'implementation "androidx.work:work-runtime:2.9.1"'
+          ]
+          if "dependencies {" not in text:
+              raise SystemExit("Gradle dependencies block not found")
+          for dependency in dependencies:
+              if dependency not in text:
+                  text = text.replace("dependencies {", "dependencies {" + chr(10) + "    " + dependency, 1)
+          path.write_text(text)
+          print("AndroidX Biometric and WorkManager dependencies configured.")
+          PY
+
+
+      - name: Install Pillow for launcher icon processing
+        run: python -m pip install pillow
+
+      - name: Use original uploaded branding images
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import shutil
+          assets = Path("www/assets")
+          icon_source = assets / "app-icon-original.png"
+          splash_source = assets / "splash-screen-1.png"
+          if not icon_source.is_file() or not splash_source.is_file():
+              raise SystemExit("Original branding images are missing from www/assets")
+          icon = Image.open(icon_source).convert("RGBA")
+          splash = Image.open(splash_source).convert("RGB")
+          if icon.size != (1024, 1024):
+              raise SystemExit(f"Unexpected original app icon size: {icon.size}")
+          # Preserve the uploaded icon artwork exactly for the in-app header and About section.
+          shutil.copy2(icon_source, assets / "app-icon.png")
+          # Preserve the complete uploaded splash artwork; only change the HTML asset reference.
+          shutil.copy2(splash_source, assets / "splash-screen.png")
+          # Android legacy launcher icons need an opaque square canvas. Composite the
+          # original transparent logo onto the brand purple without redrawing its artwork.
+          canvas = Image.new("RGBA", (1024, 1024), "#6D35B5")
+          artwork = icon.copy()
+          artwork.thumbnail((920, 920), Image.Resampling.LANCZOS)
+          canvas.alpha_composite(artwork, ((1024-artwork.width)//2, (1024-artwork.height)//2))
+          root = Path("android/app/src/main/res")
+          for density, pixels in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              folder = root / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              resized = canvas.resize((pixels,pixels), Image.Resampling.LANCZOS)
+              resized.save(folder / "ic_launcher.png", format="PNG", optimize=True)
+              resized.save(folder / "ic_launcher_round.png", format="PNG", optimize=True)
+          (root / "drawable").mkdir(parents=True, exist_ok=True)
+          canvas.resize((432,432), Image.Resampling.LANCZOS).save(root / "drawable/ic_launcher_full.png", format="PNG", optimize=True)
+          # Android 8+ adaptive icon artwork, centered inside the launcher safe zone.
+          foreground = Image.new("RGBA", (1024,1024), (0,0,0,0))
+          mark = icon.copy()
+          mark.thumbnail((660,660), Image.Resampling.LANCZOS)
+          foreground.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
+          nodpi = root / "drawable-nodpi"
+          nodpi.mkdir(parents=True, exist_ok=True)
+          foreground.save(nodpi / "daily_khata_launcher_foreground.png", format="PNG", optimize=True)
+          adaptive = root / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/daily_khata_launcher_background" /><foreground android:drawable="@drawable/daily_khata_launcher_foreground" /></adaptive-icon>'
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+          PY
+          npx cap copy android
+
+      - name: Enforce Android launcher icon resources
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          res = Path("android/app/src/main/res")
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          (values / "daily_khata_launcher_background.xml").write_text("""<resources>
+            <color name="daily_khata_launcher_background">#6D35B5</color>
+          </resources>
+          """)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          app_match = re.search(r"<application[^>]*>", text)
+          if not app_match:
+              raise SystemExit("Android application tag not found; cannot safely set launcher icon.")
+          tag = app_match.group(0)
+          tag = re.sub(r'\s+android:icon="[^"]*"', "", tag)
+          tag = re.sub(r'\s+android:roundIcon="[^"]*"', "", tag)
+          tag = tag[:-1] + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">'
+          text = text[:app_match.start()] + tag + text[app_match.end():]
+          manifest.write_text(text)
+
+          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              path = res / "mipmap-anydpi-v26" / name
+              if not path.is_file():
+                  raise SystemExit(f"Adaptive launcher icon missing: {path}")
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                  path = res / f"mipmap-{density}" / name
+                  if not path.is_file() or path.stat().st_size < 100:
+                      raise SystemExit(f"Launcher PNG missing or invalid: {path}")
+          print("Verified legacy PNG, adaptive icon XML, background color and manifest references.")
+          PY
+
+      - name: Set purple Android launch background
+        run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/values
+          cat > android/app/src/main/res/drawable/launch_background.xml <<'EOF'
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+            <item><shape android:shape="rectangle"><solid android:color="#6D35B5" /></shape></item>
+          </layer-list>
+          EOF
+          cat > android/app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+            <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+              <item name="colorAccent">#6D35B5</item>
+            </style>
+            <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+              <item name="android:fontFamily">sans</item>
+              <item name="colorAccent">#6D35B5</item>
+              <item name="android:windowBackground">@drawable/launch_background</item>
+              <item name="android:statusBarColor">#6D35B5</item>
+              <item name="android:navigationBarColor">#51258F</item>
+            </style>
+            <style name="AppTheme.NoActionBarLaunch" parent="Theme.AppCompat.Light.NoActionBar">
+              <item name="android:windowBackground">@drawable/launch_background</item>
+              <item name="android:statusBarColor">#6D35B5</item>
+              <item name="android:navigationBarColor">#51258F</item>
+            </style>
+          </resources>
+          EOF
+          # Android 12+ uses a separate system splash theme. Explicitly provide
+          # the branded icon and purple background instead of the default robot.
+          mkdir -p android/app/src/main/res/values-v31
+          cat > android/app/src/main/res/values-v31/styles.xml <<'EOF'
+          <resources>
+            <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+              <item name="windowSplashScreenBackground">#6D35B5</item>
+              <item name="windowSplashScreenAnimatedIcon">@drawable/daily_khata_launcher_foreground</item>
+              <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+            </style>
+          </resources>
+          EOF
+
       - name: Set App Version
         run: |
           python3 - <<'PY'
@@ -42,19 +979,91 @@ jobs:
           path = Path("android/app/build.gradle")
           text = path.read_text()
 
-          text, count1 = re.subn(r'versionCode\s+\d+', 'versionCode 3', text, count=1)
-          text, count2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.2"', text, count=1)
+          text, count1 = re.subn(r'versionCode\s+\d+', 'versionCode 50', text, count=1)
+          text, count2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.47"', text, count=1)
 
           if count1 != 1 or count2 != 1:
               raise SystemExit("Version fields not found")
 
           path.write_text(text)
           PY
+
+      - name: Generate app version metadata
+        run: |
+          cat > www/app-version.js <<'EOF'
+          window.APP_VERSION = { name: "1.47", code: 50 };
+          EOF
+          npx cap copy android
+
+      # Capacitor copy/sync can restore template launcher resources. Re-apply the
+      # branded launcher assets AFTER the final copy so Android packages our logo.
+      - name: Re-apply branded launcher icon after final Capacitor copy
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import re
+          assets = Path("www/assets")
+          icon_path = assets / "app-icon-original.png"
+          if not icon_path.is_file():
+              raise SystemExit("Missing original branded app icon")
+          icon = Image.open(icon_path).convert("RGBA")
+          if icon.size != (1024, 1024):
+              raise SystemExit(f"Expected 1024x1024 app icon, got {icon.size}")
+          root = Path("android/app/src/main/res")
+          canvas = Image.new("RGBA", (1024, 1024), "#6D35B5")
+          mark = icon.copy()
+          mark.thumbnail((920, 920), Image.Resampling.LANCZOS)
+          canvas.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
+          for density, pixels in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              folder = root / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              resized = canvas.resize((pixels,pixels), Image.Resampling.LANCZOS)
+              resized.save(folder / "ic_launcher.png", optimize=True)
+              resized.save(folder / "ic_launcher_round.png", optimize=True)
+          foreground = Image.new("RGBA", (1024,1024), (0,0,0,0))
+          mark = icon.copy()
+          mark.thumbnail((660,660), Image.Resampling.LANCZOS)
+          foreground.alpha_composite(mark, ((1024-mark.width)//2, (1024-mark.height)//2))
+          nodpi = root / "drawable-nodpi"
+          nodpi.mkdir(parents=True, exist_ok=True)
+          foreground.save(nodpi / "daily_khata_launcher_foreground.png", optimize=True)
+          adaptive = root / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/daily_khata_launcher_background" /><foreground android:drawable="@drawable/daily_khata_launcher_foreground" /></adaptive-icon>'
+          (adaptive / "ic_launcher.xml").write_text(xml)
+          (adaptive / "ic_launcher_round.xml").write_text(xml)
+          values = root / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          (values / "daily_khata_launcher_background.xml").write_text('<resources><color name="daily_khata_launcher_background">#6D35B5</color></resources>')
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          match = re.search(r"<application[^>]*>", text)
+          if not match:
+              raise SystemExit("Android application tag missing")
+          tag = re.sub(r'\s+android:icon="[^"]*"', "", match.group(0))
+          tag = re.sub(r'\s+android:roundIcon="[^"]*"', "", tag)
+          tag = tag[:-1] + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">'
+          manifest.write_text(text[:match.start()] + tag + text[match.end():])
+          # Fail the build unless both adaptive and legacy logo resources are present.
+          for path in [adaptive/"ic_launcher.xml", adaptive/"ic_launcher_round.xml", nodpi/"daily_khata_launcher_foreground.png"]:
+              if not path.is_file() or path.stat().st_size < 100:
+                  raise SystemExit(f"Branded adaptive icon resource missing: {path}")
+          print("Branded launcher icon re-applied after final Capacitor copy.")
+          PY
+
       - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-interest-calculator-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
       - name: Prepare release signing key
         env:
@@ -86,7 +1095,7 @@ jobs:
           if "signingConfigs {" in text:
               raise SystemExit("Signing configuration already exists; stopping safely.")
 
-          pattern = r"(?m)^(\s*)buildTypes\s*\{"
+          pattern = r"(?m)^(\s*)buildTypes\s*[{]"
           match = re.search(pattern, text)
 
           if not match:
@@ -106,7 +1115,7 @@ jobs:
 
           text = text[:match.start()] + signing + text[match.start():]
 
-          release_pattern = r"(?m)^(\s*)release\s*\{"
+          release_pattern = r"(?m)^(\s*)release\s*[{]"
           start = text.find("buildTypes")
           release_match = re.search(release_pattern, text[start:])
 
@@ -124,24 +1133,41 @@ jobs:
           path.write_text(text)
           PY
 
-      - name: Build Signed Release APK
+      - name: Print Google Sign-In SHA-1 fingerprints
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "=== DEBUG KEY SHA-1 ==="
+          cd android
+          ./gradlew signingReport | grep -E 'Variant:|SHA1:'
+          cd ..
+          echo "=== RELEASE KEY SHA-1 ==="
+          keytool -list -v -keystore android/app/keystore/dintakurthi-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -E 'SHA1:'
+
+      - name: Build Signed Release APK and Android App Bundle
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease bundleRelease
 
-      - name: Upload Debug APK
+      - name: Verify release package outputs
+        run: |
+          test -s android/app/build/outputs/apk/release/app-release.apk
+          test -s android/app/build/outputs/bundle/release/app-release.aab
+          mkdir -p dist/store-release
+          VERSION_NAME=1.47
+          VERSION_CODE=50
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/store-release/Daily-Khata-Book-${VERSION_NAME}-${VERSION_CODE}-release.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/store-release/Daily-Khata-Book-${VERSION_NAME}-${VERSION_CODE}-release.aab"
+          sha256sum dist/store-release/* > dist/store-release/SHA256SUMS.txt
+          printf 'App: Daily Khata Book\nPackage: com.dintakurthi.dailyinterest\nVersion: %s\nVersion code: %s\nBuild type: signed release\nFormats: APK, AAB\n' "$VERSION_NAME" "$VERSION_CODE" > dist/store-release/RELEASE-INFO.txt
+
+      - name: Upload Store Release Package Set
         uses: actions/upload-artifact@v4
         with:
-          name: daily-interest-calculator-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
-      - name: Upload Signed Release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: daily-interest-calculator-signed-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: daily-khata-book-store-release-v1.47-build50
+          path: dist/store-release/*
           if-no-files-found: error

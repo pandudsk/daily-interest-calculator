@@ -3,7 +3,23 @@
   "version": "2.0.0",
   "private": true,
   "description": "Offline-first daily interest calculator with separate credit and debit ledgers",
-  "scripts": {"android:add":"npx cap add android","android:sync":"npx cap sync android","android:open":"npx cap open android"},
-  "dependencies": {"@capacitor/android":"^7.4.3","@capacitor/core":"^7.4.3"},
-  "devDependencies": {"@capacitor/cli":"^7.4.3"}
+  "scripts": {
+    "build:bundles": "npx esbuild src/firebase-auth.js --bundle --format=esm --outfile=www/firebase-auth.bundle.js && npx esbuild src/file-storage.js --bundle --format=iife --outfile=www/file-storage.bundle.js && npx esbuild src/native-backup.js --bundle --format=iife --global-name=NativeBackupBundle --outfile=www/native-backup.bundle.js && npx esbuild src/native-share.js --bundle --format=iife --global-name=NativeShareBundle --outfile=www/native-share.bundle.js && npx esbuild src/native-print.js --bundle --format=iife --global-name=NativePrintBundle --outfile=www/native-print.bundle.js && npx esbuild src/native-reminders.js --bundle --format=iife --global-name=NativeRemindersBundle --outfile=www/native-reminders.bundle.js && npx esbuild src/native-app-lock.js --bundle --format=iife --outfile=www/native-app-lock.bundle.js",
+    "android:add": "npm run build:bundles && npx cap add android",
+    "android:sync": "npm run build:bundles && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/filesystem": "^7.1.4",
+    "@capacitor/share": "^7.0.2",
+    "@capacitor/local-notifications": "^7.0.2",
+    "@capacitor-firebase/authentication": "^7.5.0",
+    "firebase": "^11.10.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "esbuild": "^0.25.0"
+  }
 }
