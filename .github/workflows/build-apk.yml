@@ -618,7 +618,8 @@ jobs:
                 if("automatic-backup.json".equals(name))for(Uri old:previous)if(!old.equals(staged))try{resolver.delete(old,null,null);}catch(Exception ignored){}
               }catch(Exception error){if(staged!=null)try{resolver.delete(staged,null,null);}catch(Exception ignored){}throw error;}
             }
-
+          }
+          JAVA
 
       - name: Add native Android PrintManager plugin
         run: |
@@ -718,6 +719,7 @@ jobs:
             });
            }
           }
+          JAVA
           cat > android/app/src/main/java/com/dintakurthi/dailyinterest/MainActivity.java <<'JAVA'
           package com.dintakurthi.dailyinterest;
           import android.os.Bundle;
