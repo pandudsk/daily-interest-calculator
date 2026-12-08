@@ -33,7 +33,7 @@ async function put(record){
  const db=await openDb();
  await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({...record,blob:record.blob});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});
  try{const mirrorUri=await mirrorToDownloads(record);if(mirrorUri){const saved=await get(record.id);await putLocal({...saved,mirrorUri});}}
- catch(error){console.warn('Attachment mirror unavailable; IndexedDB copy remains available',record.id,error);}
+ catch(error){console.warn('Attachment mirror unavailable; IndexedDB copy remains available',record.id,error);const saved=await get(record.id);if(saved)await putLocal({...saved,mirrorAttemptedAt:Date.now()});}
  return true;
 }
 async function putLocal(record){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(record);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
@@ -50,7 +50,7 @@ async function importAll(rows){
  }
  const db=await openDb();
  await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);store.clear();prepared.forEach(record=>store.put(record));tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error||new Error('Attachment import rolled back'));};});
- for(const record of prepared){try{const mirrorUri=await mirrorToDownloads(record);if(mirrorUri)await putLocal({...record,mirrorUri});}catch(error){console.warn('Restored attachment remains in app storage; Downloads mirror failed',record.id,error);}}
+ for(const record of prepared){try{const mirrorUri=await mirrorToDownloads(record);await putLocal({...record,mirrorUri:mirrorUri||null,mirrorAttemptedAt:Date.now()});}catch(error){console.warn('Restored attachment remains in app storage; Downloads mirror failed',record.id,error);await putLocal({...record,mirrorAttemptedAt:Date.now()});}}
  return true;
 }
 async function clearAll(){
@@ -65,5 +65,5 @@ async function clearAll(){
  return true;
 }
 let mirrorMigration=null;
-async function mirrorExisting(){if(mirrorMigration)return mirrorMigration;mirrorMigration=(async()=>{const rows=await all();let copied=0,failed=0;for(const row of rows){if(row.mirrorUri)continue;try{const mirrorUri=await mirrorToDownloads(row);if(mirrorUri){await putLocal({...row,mirrorUri});copied++;}}catch(e){failed++;console.warn('File mirror failed',row.id,e);}}return {copied,failed};})();try{return await mirrorMigration;}finally{mirrorMigration=null;}}
+async function mirrorExisting(){if(mirrorMigration)return mirrorMigration;mirrorMigration=(async()=>{const rows=await all();let copied=0,failed=0;for(const row of rows){if(row.mirrorUri||row.mirrorAttemptedAt)continue;try{const mirrorUri=await mirrorToDownloads(row);await putLocal({...row,mirrorUri:mirrorUri||null,mirrorAttemptedAt:Date.now()});if(mirrorUri)copied++;else failed++;}catch(e){failed++;await putLocal({...row,mirrorAttemptedAt:Date.now()});console.warn('File mirror failed',row.id,e);}}return {copied,failed};})();try{return await mirrorMigration;}finally{mirrorMigration=null;}}
 window.KhataFileStore={put,get,all,remove,exportAll,importAll,clearAll,mirrorExisting,mirrorToDownloads};
