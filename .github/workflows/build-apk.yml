@@ -438,7 +438,7 @@ jobs:
                   deletedDownloads=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,selection,new String[]{relative+"%"});
                   deletedDownloads+=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{relative});
                 }
-                // Remove app-private backup snapshots and app files recursively.
+                // Remove app-private files recursively.
                 java.io.File files=getContext().getFilesDir();
                 int deletedPrivate=deleteTreeContents(files);
                 int deletedCache=deleteTreeContents(getContext().getCacheDir());
