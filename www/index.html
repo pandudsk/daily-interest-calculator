@@ -984,12 +984,22 @@ async function restoreBackupObject(d){
  const attachmentRows=Array.isArray(d.fileAttachments)?d.fileAttachments:[];const embeddedIds=new Set(attachmentRows.map(row=>row?.id).filter(id=>typeof id==='string'&&id));
  for(const customer of customers)for(const tx of customer.transactions)for(const attachment of (tx.attachments||[])){if(attachment?.id&&!embeddedIds.has(attachment.id))throw Error('Backup is missing attachment data for '+(attachment.name||attachment.id)+'. Existing app data was not changed.');}
  restoreInProgress=true;
- const previousState=JSON.parse(JSON.stringify(state));const previousAttachments=await window.KhataFileStore?.exportAll?.()||[];
+ const previousState=JSON.parse(JSON.stringify(state));
+ let previousAttachments=null;
  try{
+  // Capture the rollback snapshot inside the guarded try so every failure path
+  // releases restoreInProgress, including IndexedDB/FileReader export failures.
+  previousAttachments=await window.KhataFileStore?.exportAll?.()||[];
   state={customers,settings:{...blank().settings,...d.settings},profile:{...blank().profile,...(d.profile||{})},selected:customers.some(c=>c.id===d.selected)?d.selected:(customers[0]?.id||null)};
   if(Array.isArray(d.fileAttachments))await window.KhataFileStore?.importAll?.(d.fileAttachments);else await window.KhataFileStore?.clearAll?.();
   save();render();toast(msg[lang].restored);return true;
- }catch(error){try{await window.KhataFileStore?.importAll?.(previousAttachments);}catch(rollbackError){console.error('Attachment restore rollback failed',rollbackError);}state=previousState;localStorage.setItem('di_state',JSON.stringify(previousState));render();throw error;}finally{restoreInProgress=false;}
+ }catch(error){
+  if(previousAttachments!==null){
+   try{await window.KhataFileStore?.importAll?.(previousAttachments);}
+   catch(rollbackError){console.error('Attachment restore rollback failed; original attachment snapshot may need manual recovery',rollbackError);}
+  }
+  state=previousState;localStorage.setItem('di_state',JSON.stringify(previousState));render();throw error;
+ }finally{restoreInProgress=false;}
 }
 $('backupBtn').onclick=async()=>{
  if(txSaveInFlight||backupInProgress||restoreInProgress){toast('Please wait for the current transaction save or restore to finish.');return;}backupInProgress=true;const backupButton=$('backupBtn');if(backupButton)backupButton.disabled=true;
