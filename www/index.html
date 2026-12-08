@@ -663,9 +663,7 @@ function applyLanguage(){
  document.querySelectorAll('input[placeholder]').forEach(el=>{const pair=placeholders[el.id];if(pair)el.placeholder=pair[lang]||pair.en});
  document.documentElement.lang=({en:'en',te:'te',ta:'ta',kn:'kn',ml:'ml',kok:'kok',hi:'hi'})[lang]||'en';
 }
-function toast(s){let n=$('notice');n.textContent=s;n.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>n.classList.remove('show'),2400)}let autoBackupQueue=Promise.resolve();
-// Automatic backup intentionally disabled: manual backup only.
-try{localStorage.setItem('di_backup_frequency','Off');const p=window.NativeBackupDownloads?.configureAutomaticBackup?.({frequency:'Off'});if(p?.catch)p.catch(e=>console.warn('Could not cancel legacy automatic backup schedule',e));}catch(e){console.warn('Could not disable legacy automatic backup schedule',e);}
+function toast(s){let n=$('notice');n.textContent=s;n.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>n.classList.remove('show'),2400)}try{const p=window.NativeBackupDownloads?.cancelLegacyAutomaticBackup?.();if(p?.catch)p.catch(e=>console.warn('Could not cancel a previously scheduled backup task',e));}catch(e){console.warn('Could not cancel a previously scheduled backup task',e);}
 const LAST_MANUAL_BACKUP_KEY='di_last_manual_backup_at';
 function formatLastBackupTimestamp(value){
  const date=new Date(value);
@@ -1003,7 +1001,7 @@ $('backupBtn').onclick=async()=>{
   const datePart=[backupTime.getFullYear(),String(backupTime.getMonth()+1).padStart(2,'0'),String(backupTime.getDate()).padStart(2,'0')].join('-');
   const timePart=[String(backupTime.getHours()).padStart(2,'0'),String(backupTime.getMinutes()).padStart(2,'0'),String(backupTime.getSeconds()).padStart(2,'0')].join('-');
   let filename='Khata Book Backup - '+datePart+' - '+timePart+'.json';
-  // Keep a private pre-save safety copy without writing this manual action into Automatic.
+  // Save this user-triggered manual backup in the Backup folder.
   const saved=await window.NativeBackupDownloads.saveToDownloads({filename,folder:'Backup',content:json});
   if(!saved?.verified)throw new Error('Manual backup could not be verified in Downloads. Please check storage access and try again.');
   // Record the timestamp only after Android confirms the exact backup file was saved and verified.
