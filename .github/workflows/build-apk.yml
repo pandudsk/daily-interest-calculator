@@ -521,11 +521,13 @@ jobs:
                 // Remove app-private backup snapshots and app files recursively.
                 java.io.File files=getContext().getFilesDir();
                 int deletedPrivate=deleteTreeContents(files);
+                int deletedCache=deleteTreeContents(getContext().getCacheDir());
                 // Stop scheduled backup work before reporting completion.
                 WorkManager.getInstance(getContext()).cancelUniqueWork("daily-khata-automatic-backup");
                 JSObject result=new JSObject();
                 result.put("deletedDownloadsFiles",deletedDownloads);
                 result.put("deletedPrivateFiles",deletedPrivate);
+                result.put("deletedCacheFiles",deletedCache);
                 result.put("success",true);
                 call.resolve(result);
               } catch(Exception e) {
