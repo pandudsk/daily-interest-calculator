@@ -49,7 +49,7 @@ async function importAll(rows){
   const blob=await response.blob();const {dataUrl,...meta}=r;prepared.push({...meta,blob,mirrorUri:null});
  }
  const db=await openDb();
- await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);prepared.forEach(record=>store.put(record));tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error||new Error('Attachment import rolled back'));};});
+ await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);store.clear();prepared.forEach(record=>store.put(record));tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error||new Error('Attachment import rolled back'));};});
  for(const record of prepared){try{const mirrorUri=await mirrorToDownloads(record);if(mirrorUri)await putLocal({...record,mirrorUri});}catch(error){console.warn('Restored attachment remains in app storage; Downloads mirror failed',record.id,error);}}
  return true;
 }
