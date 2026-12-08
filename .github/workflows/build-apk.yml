@@ -291,46 +291,50 @@ jobs:
               String filename=call.getString("filename","Khata-Manual.json");
               String content=call.getString("content");
               String backupFolder=call.getString("folder","Root");
+              boolean replaceExisting=call.getBoolean("replaceExisting",false);
               if(content==null||content.trim().isEmpty()){call.reject("Backup content is empty");return;}
               if(!"Root".equals(backupFolder)&&!"Backup".equals(backupFolder)&&!"Backup/Automatic Backups".equals(backupFolder)&&!"Backup/Manual".equals(backupFolder)){call.reject("Invalid backup destination");return;}
               if(Build.VERSION.SDK_INT<29){call.reject("Public Downloads backup requires Android 10 or later");return;}
+              Uri staged=null;
               try {
                 String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book"+("Root".equals(backupFolder)?"":"/"+backupFolder)+"/";
                 android.content.ContentResolver resolver=getContext().getContentResolver();
                 Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                java.util.ArrayList<Uri> previous=new java.util.ArrayList<>();
+                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{filename,relative},MediaStore.MediaColumns.DATE_MODIFIED+" DESC")){
+                  if(cursor!=null)while(cursor.moveToNext())previous.add(Uri.withAppendedPath(collection,cursor.getString(0)));
+                }
+                String finalName=filename;
+                if(!replaceExisting&&!previous.isEmpty()){
+                  int dot=filename.lastIndexOf('.');String stem=dot>0?filename.substring(0,dot):filename;String ext=dot>0?filename.substring(dot):"";
+                  int suffix=1;boolean exists=true;
+                  while(exists){finalName=stem+" ("+suffix+")"+ext;suffix++;try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{finalName,relative},null)){exists=cursor!=null&&cursor.moveToFirst();}}
+                }
+                String stagedName=replaceExisting?filename+".pending-"+java.util.UUID.randomUUID().toString():finalName;
                 ContentValues values=new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME,filename);
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME,stagedName);
                 values.put(MediaStore.MediaColumns.MIME_TYPE,"application/json");
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH,relative);
                 values.put(MediaStore.MediaColumns.IS_PENDING,1);
-                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
-                Uri target=null;
-                java.util.ArrayList<Uri> duplicates=new java.util.ArrayList<>();
-                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{filename,relative},MediaStore.MediaColumns.DATE_MODIFIED+" DESC")){
-                  if(cursor!=null)while(cursor.moveToNext()){
-                    Uri found=Uri.withAppendedPath(collection,cursor.getString(0));
-                    if(target==null)target=found;else duplicates.add(found);
-                  }
-                }
-                if(target==null)target=resolver.insert(collection,values);
-                else {ContentValues pending=new ContentValues();pending.put(MediaStore.MediaColumns.IS_PENDING,1);resolver.update(target,pending,null,null);}
-                if(target==null)throw new Exception("Could not create the backup file in Downloads");
+                staged=resolver.insert(collection,values);
+                if(staged==null)throw new Exception("Could not create a staged backup file in Downloads");
                 byte[] expected=content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                try(OutputStream out=resolver.openOutputStream(target,"wt")){
-                  if(out==null)throw new Exception("Could not open the backup file");
+                try(OutputStream out=resolver.openOutputStream(staged,"w")){
+                  if(out==null)throw new Exception("Could not open the staged backup file");
                   out.write(expected);out.flush();
                 }
-                ContentValues done=new ContentValues();done.put(MediaStore.MediaColumns.IS_PENDING,0);
-                resolver.update(target,done,null,null);
                 java.io.ByteArrayOutputStream verify=new java.io.ByteArrayOutputStream();
-                try(java.io.InputStream in=resolver.openInputStream(target)){
-                  if(in==null)throw new Exception("Saved backup could not be reopened for verification");
+                try(java.io.InputStream in=resolver.openInputStream(staged)){
+                  if(in==null)throw new Exception("Staged backup could not be reopened for verification");
                   byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)verify.write(buffer,0,count);
                 }
-                if(!java.util.Arrays.equals(expected,verify.toByteArray()))throw new Exception("Backup verification failed: saved file contents do not match");
-                for(Uri duplicate:duplicates){try{resolver.delete(duplicate,null,null);}catch(Exception ignored){}}
-                JSObject result=new JSObject();result.put("uri",target.toString());result.put("verified",true);result.put("bytes",expected.length);result.put("path","Downloads/Daily Khata Book"+("Root".equals(backupFolder)?"":"/"+backupFolder)+"/"+filename);call.resolve(result);
-              } catch(Exception e){call.reject("Could not save and verify backup in Downloads",e);}
+                if(!java.util.Arrays.equals(expected,verify.toByteArray()))throw new Exception("Backup verification failed: staged file contents do not match");
+                ContentValues publish=new ContentValues();publish.put(MediaStore.MediaColumns.DISPLAY_NAME,finalName);publish.put(MediaStore.MediaColumns.IS_PENDING,0);
+                if(resolver.update(staged,publish,null,null)<=0)throw new Exception("Could not publish the verified backup");
+                if(replaceExisting)for(Uri old:previous){if(!old.equals(staged))try{resolver.delete(old,null,null);}catch(Exception ignored){}}
+                JSObject result=new JSObject();result.put("uri",staged.toString());result.put("verified",true);result.put("bytes",expected.length);result.put("filename",finalName);result.put("path","Downloads/Daily Khata Book"+("Root".equals(backupFolder)?"":"/"+backupFolder)+"/"+finalName);call.resolve(result);
+              } catch(Exception e){if(staged!=null)try{getContext().getContentResolver().delete(staged,null,null);}catch(Exception ignored){}call.reject("Could not save and verify backup in Downloads",e);}
             }
             @PluginMethod public void saveFile(PluginCall call) {
               String requestedFolder=call.getString("folder","Credit Bills");
@@ -627,11 +631,12 @@ jobs:
             try {
              byte[] bytes=android.util.Base64.decode(base64,android.util.Base64.DEFAULT);
              source=new java.io.File(getContext().getCacheDir(),"statement-print-"+System.currentTimeMillis()+".pdf");
-             try(java.io.FileOutputStream out=new java.io.FileOutputStream(source)){out.write(bytes);}
+             try(java.io.FileOutputStream out=new java.io.FileOutputStream(source)){out.write(bytes);out.getFD().sync();}
              final java.io.File pdfFile=source;
              android.print.PrintManager pm=(android.print.PrintManager)getContext().getSystemService(Context.PRINT_SERVICE);
+             if(pm==null)throw new Exception("Android print service is unavailable");
              android.graphics.pdf.PdfRenderer renderer=new android.graphics.pdf.PdfRenderer(android.os.ParcelFileDescriptor.open(pdfFile,android.os.ParcelFileDescriptor.MODE_READ_ONLY));
-             final int pageCount=renderer.getPageCount(); renderer.close();
+             final int pageCount=renderer.getPageCount();renderer.close();
              android.print.PrintDocumentAdapter adapter=new android.print.PrintDocumentAdapter(){
               @Override public void onLayout(android.print.PrintAttributes oldA,android.print.PrintAttributes newA,android.os.CancellationSignal cancel,LayoutResultCallback cb,android.os.Bundle extras){
                if(cancel.isCanceled()){cb.onLayoutCancelled();return;}
@@ -639,14 +644,33 @@ jobs:
                cb.onLayoutFinished(info,true);
               }
               @Override public void onWrite(android.print.PageRange[] ranges,android.os.ParcelFileDescriptor destination,android.os.CancellationSignal cancel,WriteResultCallback cb){
-               try(java.io.InputStream in=new java.io.FileInputStream(pdfFile);java.io.OutputStream out=new java.io.FileOutputStream(destination.getFileDescriptor())){
-                byte[] buffer=new byte[16384];int n;while((n=in.read(buffer))>0){if(cancel.isCanceled()){cb.onWriteCancelled();return;}out.write(buffer,0,n);}out.flush();cb.onWriteFinished(new android.print.PageRange[]{android.print.PageRange.ALL_PAGES});
+               android.graphics.pdf.PdfRenderer input=null;android.graphics.pdf.PdfDocument output=new android.graphics.pdf.PdfDocument();
+               java.util.ArrayList<android.print.PageRange> written=new java.util.ArrayList<>();
+               try(android.os.ParcelFileDescriptor sourceFd=android.os.ParcelFileDescriptor.open(pdfFile,android.os.ParcelFileDescriptor.MODE_READ_ONLY);java.io.OutputStream out=new java.io.FileOutputStream(destination.getFileDescriptor())){
+                input=new android.graphics.pdf.PdfRenderer(sourceFd);
+                java.util.ArrayList<Integer> selected=new java.util.ArrayList<>();
+                if(ranges==null||ranges.length==0||(ranges.length==1&&ranges[0].equals(android.print.PageRange.ALL_PAGES))){for(int i=0;i<pageCount;i++)selected.add(i);}
+                else for(android.print.PageRange range:ranges){int first=Math.max(0,range.getStart()),last=Math.min(pageCount-1,range.getEnd());for(int i=first;i<=last;i++)if(!selected.contains(i))selected.add(i);}
+                for(int index:selected){
+                 if(cancel.isCanceled()){cb.onWriteCancelled();return;}
+                 android.graphics.pdf.PdfRenderer.Page page=input.openPage(index);
+                 android.graphics.Bitmap bitmap=android.graphics.Bitmap.createBitmap(page.getWidth(),page.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);
+                 page.render(bitmap,null,null,android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
+                 android.graphics.pdf.PdfDocument.Page outPage=output.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(bitmap.getWidth(),bitmap.getHeight(),written.size()+1).create());
+                 outPage.getCanvas().drawBitmap(bitmap,0,0,null);output.finishPage(outPage);bitmap.recycle();page.close();
+                 written.add(new android.print.PageRange(index,index));
+                }
+                output.writeTo(out);out.flush();
+                android.print.PageRange[] actual=written.toArray(new android.print.PageRange[0]);
+                cb.onWriteFinished(actual);
                }catch(Exception e){cb.onWriteFailed(e.getMessage());}
+               finally{if(input!=null)input.close();output.close();}
               }
+              @Override public void onFinish(){if(pdfFile.exists()&&!pdfFile.delete())android.util.Log.w("DailyKhataPrint","Could not delete temporary statement PDF");super.onFinish();}
              };
              pm.print(title,adapter,new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).setResolution(new android.print.PrintAttributes.Resolution("default","Default",300,300)).setMinMargins(android.print.PrintAttributes.Margins.NO_MARGINS).build());
-             com.getcapacitor.JSObject result=new com.getcapacitor.JSObject();result.put("started",true);call.resolve(result);
-            } catch(Exception e){call.reject("Unable to print PDF",e);}
+             JSObject result=new JSObject();result.put("started",true);call.resolve(result);
+            } catch(Exception e){if(source!=null&&source.exists())source.delete();call.reject("Unable to print PDF",e);}
            });
           }
           @PluginMethod public void print(PluginCall call) {
@@ -659,22 +683,26 @@ jobs:
               WebView printView=new WebView(getContext());
               printView.getSettings().setJavaScriptEnabled(false);
               printView.setWebViewClient(new WebViewClient(){
+               private boolean finished=false;
                @Override public void onPageFinished(WebView view,String url){
-                PrintManager pm=(PrintManager)getContext().getSystemService(Context.PRINT_SERVICE);
-                PrintAttributes.MediaSize media=PrintAttributes.MediaSize.ISO_A4;
-                if("58mm".equals(paper)) media=new PrintAttributes.MediaSize("THERMAL_58","58mm Thermal",2283,11000);
-                else if("80mm".equals(paper)) media=new PrintAttributes.MediaSize("THERMAL_80","80mm Thermal",3150,11000);
-                PrintAttributes attrs=new PrintAttributes.Builder().setMediaSize(media).setResolution(new PrintAttributes.Resolution("default","Default",300,300)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build();
-                pm.print(title,view.createPrintDocumentAdapter(title),attrs);
-                JSObject result=new JSObject();result.put("started",true);call.resolve(result);
+                if(finished)return;finished=true;
+                try{
+                 PrintManager pm=(PrintManager)getContext().getSystemService(Context.PRINT_SERVICE);
+                 if(pm==null)throw new Exception("Android print service is unavailable");
+                 PrintAttributes.MediaSize media=PrintAttributes.MediaSize.ISO_A4;
+                 if("58mm".equals(paper))media=new PrintAttributes.MediaSize("THERMAL_58","58mm Thermal",2283,11000);
+                 else if("80mm".equals(paper))media=new PrintAttributes.MediaSize("THERMAL_80","80mm Thermal",3150,11000);
+                 PrintAttributes attrs=new PrintAttributes.Builder().setMediaSize(media).setResolution(new PrintAttributes.Resolution("default","Default",300,300)).setMinMargins(PrintAttributes.Margins.NO_MARGINS).build();
+                 pm.print(title,view.createPrintDocumentAdapter(title),attrs);
+                 JSObject result=new JSObject();result.put("started",true);call.resolve(result);
+                }catch(Exception error){call.reject("Android print service failed",error);}
                }
               });
               printView.loadDataWithBaseURL(null,html,"text/html","UTF-8",null);
-             } catch(Exception e){call.reject("Android print service failed",e);}
+             }catch(Exception e){call.reject("Android print service failed",e);}
             });
            }
           }
-          JAVA
           cat > android/app/src/main/java/com/dintakurthi/dailyinterest/MainActivity.java <<'JAVA'
           package com.dintakurthi.dailyinterest;
           import android.os.Bundle;
@@ -1116,7 +1144,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk dist/store-release/Daily-Khata-Book-1.47-50-release.apk
           cp android/app/build/outputs/bundle/release/app-release.aab dist/store-release/Daily-Khata-Book-1.47-50-release.aab
           sha256sum dist/store-release/* > dist/store-release/SHA256SUMS.txt
-          printf 'App: Daily Khata Book\\nPackage: com.dintakurthi.dailyinterest\\nVersion: 1.47\\nVersion code: 48\\nBuild type: signed release\\nFormats: APK, AAB\\n' > dist/store-release/RELEASE-INFO.txt
+          printf 'App: Daily Khata Book\nPackage: com.dintakurthi.dailyinterest\nVersion: 1.47\nVersion code: 50\nBuild type: signed release\nFormats: APK, AAB\n' > dist/store-release/RELEASE-INFO.txt
 
       - name: Upload Store Release Package Set
         uses: actions/upload-artifact@v4
