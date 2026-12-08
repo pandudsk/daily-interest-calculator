@@ -11,7 +11,8 @@ async function shareBackup(json, filename) {
  if (!Capacitor.isNativePlatform()) throw new Error('Backup sharing is available only in the Android app.');
  const result = await Filesystem.writeFile({path:filename,data:json,directory:Directory.Cache,encoding:'utf8',recursive:true});
  try{await Share.share({title:'Daily Khata Book Backup',text:'Keep this backup file safe. It contains your customers and transactions.',url:result.uri,dialogTitle:'Share backup'});}
- finally{try{await Filesystem.deleteFile({path:filename,directory:Directory.Cache});}catch(error){console.warn('Could not remove temporary backup transfer file',error);}}
+ catch(error){try{await Filesystem.deleteFile({path:filename,directory:Directory.Cache});}catch(cleanupError){console.warn('Could not remove rejected backup transfer file',cleanupError);}throw error;}
+ // Keep the shared URI available: Share.share resolves when the chooser closes, not when the receiving app has read the file.
  return true;
 }
 
