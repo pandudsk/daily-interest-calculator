@@ -123,5 +123,6 @@ async function downloadPrepared(prepared) {
   const saved=await Filesystem.writeFile({path:prepared.filename,data:prepared.base64,directory:Directory.Documents,recursive:true});
   return {...saved,filename:prepared.filename};
 }
+function disposeStatement(prepared){if(!prepared)return false;if(prepared.url){URL.revokeObjectURL(prepared.url);prepared.url=null;}prepared.blob=null;prepared.pages=[];return true;}
 async function shareStatement(data){const prepared=await generateStatement(data);await sharePrepared(prepared);return true;}
-window.NativeShare = { generateStatement, sharePrepared, downloadPrepared, shareStatement };
+window.NativeShare = { generateStatement, sharePrepared, downloadPrepared, shareStatement, disposeStatement };
