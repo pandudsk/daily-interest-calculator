@@ -4,8 +4,9 @@
   "private": true,
   "description": "Offline-first daily interest calculator with separate credit and debit ledgers",
   "scripts": {
-    "android:add": "npx cap add android",
-    "android:sync": "npx cap sync android",
+    "build:bundles": "npx esbuild src/firebase-auth.js --bundle --format=esm --outfile=www/firebase-auth.bundle.js && npx esbuild src/file-storage.js --bundle --format=iife --outfile=www/file-storage.bundle.js && npx esbuild src/native-backup.js --bundle --format=iife --global-name=NativeBackupBundle --outfile=www/native-backup.bundle.js && npx esbuild src/native-share.js --bundle --format=iife --global-name=NativeShareBundle --outfile=www/native-share.bundle.js && npx esbuild src/native-print.js --bundle --format=iife --global-name=NativePrintBundle --outfile=www/native-print.bundle.js && npx esbuild src/native-reminders.js --bundle --format=iife --global-name=NativeRemindersBundle --outfile=www/native-reminders.bundle.js && npx esbuild src/native-app-lock.js --bundle --format=iife --outfile=www/native-app-lock.bundle.js",
+    "android:add": "npm run build:bundles && npx cap add android",
+    "android:sync": "npm run build:bundles && npx cap sync android",
     "android:open": "npx cap open android"
   },
   "dependencies": {

@@ -52,7 +52,7 @@ function renderStatementPages(data) {
     if(pageNo===1){
       ctx.fillStyle='#241b2d';ctx.font='bold 34px Arial, sans-serif';ctx.fillText('DAILY INTEREST STATEMENT',M,82);
       ctx.fillStyle='#766b84';ctx.font='25px Arial, sans-serif';ctx.fillText(String(data.customerName||''),M,125);
-      ctx.fillStyle='#766b84';ctx.font='21px Arial, sans-serif';ctx.fillText('Period: '+date(data.periodStart)+' to '+date(data.periodEnd)+'   |   Interest: ₹'+data.rate+' per ₹100 / month',M,164);
+      ctx.fillStyle='#766b84';ctx.font='21px Arial, sans-serif';ctx.fillText('Period: '+date(data.periodStart)+' to '+date(data.periodEnd)+'   |   '+(data.interestEnabled===false?'Interest: disabled':'Interest: ₹'+data.rate+' per ₹100 / month'),M,164);
       ctx.strokeStyle='#d9c9ed';ctx.beginPath();ctx.moveTo(M,190);ctx.lineTo(W-M,190);ctx.stroke();
       y=224;
     } else { y=82; }
@@ -123,5 +123,6 @@ async function downloadPrepared(prepared) {
   const saved=await Filesystem.writeFile({path:prepared.filename,data:prepared.base64,directory:Directory.Documents,recursive:true});
   return {...saved,filename:prepared.filename};
 }
+function disposeStatement(prepared){if(!prepared)return false;if(prepared.url){URL.revokeObjectURL(prepared.url);prepared.url=null;}prepared.blob=null;prepared.pages=[];return true;}
 async function shareStatement(data){const prepared=await generateStatement(data);await sharePrepared(prepared);return true;}
-window.NativeShare = { generateStatement, sharePrepared, downloadPrepared, shareStatement };
+window.NativeShare = { generateStatement, sharePrepared, downloadPrepared, shareStatement, disposeStatement };

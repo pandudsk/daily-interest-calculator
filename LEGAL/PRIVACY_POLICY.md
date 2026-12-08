@@ -26,7 +26,7 @@ Do not enter information about another person unless you are authorised to keep 
 ## 3. Where information is stored and processed
 
 - Ledger and profile information is stored locally on the device using browser-based local storage and IndexedDB.
-- The Android app can create backup copies in its private app storage and in the device's Downloads folder.
+- The Android app can create backup copies in its private app storage and in the device's Downloads folder. Customer/shop attachments are also mirrored into the app-managed Downloads/Daily Khata Book folders so they can be accessed outside the app.
 - A user can explicitly share an exported backup through Android's share sheet (for example, Quick Share or another app selected by the user). The destination app or service then handles the shared copy under its own terms and privacy policy.
 - Firebase Authentication is used for account registration and sign-in. Authentication data is processed by Google/Firebase under Google's applicable terms and privacy documentation.
 - The current source reviewed does not show a developer-operated server or a cloud database syncing customer ledgers. Do not assume that signing in automatically syncs customer records across devices.
@@ -41,7 +41,7 @@ If enabled and permission is granted, the app can schedule local reminders for s
 
 ## 6. Retention and deletion
 
-Ledger records and local attachments remain on the device until the user deletes them, clears app storage, or uninstalls the app. Exported backups in Downloads or in another app/service are separate copies and may remain after local records are deleted.
+Ledger records and attachments remain on the device until the user deletes them, clears app storage, or uninstalls the app. When an attachment is deleted in File Storage, the app also attempts to delete its app-managed Downloads copy. If that cleanup fails, or if the file was separately copied/exported, a separate copy may remain. Users can check Downloads / Daily Khata Book / Shop Documents, Credits, or Debits and manually remove any remaining copy. Exported backup files and copies shared to another app or service are separate and may remain after local records are deleted.
 
 When a user confirms Delete Account in the app, the app permanently deletes the Firebase Authentication account and attempts to delete all app-associated data stored locally on that device, including customer and transaction records, shop profile data, attachments in IndexedDB, app-private backup files, scheduled reminders and files in the app's Downloads/Daily Khata Book folder. The user is warned before deletion. If Firebase requires recent authentication, the app asks the user to sign in again and does not start local deletion until Firebase account deletion succeeds. Copies previously exported or shared to third-party services (for example, a recipient's device, email or cloud storage) are outside the app's control and must be deleted separately by the user. An external request can be submitted using the account-deletion webpage or by emailing pandudsk@gmail.com; after ownership verification, the developer deletes the Firebase account and any account-associated data held by the developer. Customer ledger records are not uploaded to a developer-operated cloud database, so they cannot be remotely erased from a device by the developer. If the user cannot access the app, they should uninstall it and separately remove Downloads/Daily Khata Book and other exported copies. Firebase may require recent authentication for the in-app deletion action.
 
