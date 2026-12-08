@@ -44,7 +44,7 @@ async function exportAll(){const rows=await all(),out=[];for(const r of rows){co
 async function importAll(rows){
  const prepared=[];
  for(const r of rows||[]){
-  if(!r?.id||typeof r.dataUrl!=='string'||!/^data:[^;,]+(?:;[^,]*)?;base64,[A-Za-z0-9+/=\r\n]+$/.test(r.dataUrl))throw new Error('Backup contains an invalid embedded attachment.');
+  if(!r?.id||typeof r.dataUrl!=='string'||!/^data:[^,]+;base64,[A-Za-z0-9+/=\r\n]+$/i.test(r.dataUrl))throw new Error('Backup contains an invalid embedded attachment.');
   const response=await fetch(r.dataUrl);if(!response.ok)throw new Error('Could not decode a backup attachment.');
   const blob=await response.blob();const {dataUrl,...meta}=r;prepared.push({...meta,blob,mirrorUri:null});
  }
