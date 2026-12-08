@@ -33,7 +33,7 @@ async function put(record){
  const db=await openDb();
  await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({...record,blob:record.blob});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});
  try{const mirrorUri=await mirrorToDownloads(record);if(mirrorUri){const saved=await get(record.id);await putLocal({...saved,mirrorUri});}}
- catch(error){console.warn('Attachment mirror unavailable; IndexedDB copy remains available',record.id,error);const saved=await get(record.id);if(saved)await putLocal({...saved,mirrorAttemptedAt:Date.now()});}
+ catch(error){console.warn('Attachment mirror unavailable; IndexedDB copy remains available',record.id,error);try{const saved=await get(record.id);if(saved)await putLocal({...saved,mirrorAttemptedAt:Date.now()});}catch(markError){console.warn('Could not mark attachment mirror migration state',record.id,markError);}}
  return true;
 }
 async function putLocal(record){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(record);tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};});}
@@ -44,7 +44,7 @@ async function exportAll(){const rows=await all(),out=[];for(const r of rows){co
 async function importAll(rows){
  const prepared=[];
  for(const r of rows||[]){
-  if(!r?.id||typeof r.dataUrl!=='string'||!/^data:[^,]+;base64,[A-Za-z0-9+/=\r\n]+$/i.test(r.dataUrl))throw new Error('Backup contains an invalid embedded attachment.');
+  if(!r?.id||typeof r.dataUrl!=='string'||!/^data:[^,]+;base64,[A-Za-z0-9+/=\r\n]*$/i.test(r.dataUrl))throw new Error('Backup contains an invalid embedded attachment.');
   const response=await fetch(r.dataUrl);if(!response.ok)throw new Error('Could not decode a backup attachment.');
   const blob=await response.blob();const {dataUrl,...meta}=r;prepared.push({...meta,blob,mirrorUri:null});
  }
@@ -65,5 +65,5 @@ async function clearAll(){
  return true;
 }
 let mirrorMigration=null;
-async function mirrorExisting(){if(mirrorMigration)return mirrorMigration;mirrorMigration=(async()=>{const rows=await all();let copied=0,failed=0;for(const row of rows){if(row.mirrorUri||row.mirrorAttemptedAt)continue;try{const mirrorUri=await mirrorToDownloads(row);await putLocal({...row,mirrorUri:mirrorUri||null,mirrorAttemptedAt:Date.now()});if(mirrorUri)copied++;else failed++;}catch(e){failed++;await putLocal({...row,mirrorAttemptedAt:Date.now()});console.warn('File mirror failed',row.id,e);}}return {copied,failed};})();try{return await mirrorMigration;}finally{mirrorMigration=null;}}
+async function mirrorExisting(){if(mirrorMigration)return mirrorMigration;mirrorMigration=(async()=>{const rows=await all();let copied=0,failed=0;for(const row of rows){if(row.mirrorUri||row.mirrorAttemptedAt)continue;try{const mirrorUri=await mirrorToDownloads(row);await putLocal({...row,mirrorUri:mirrorUri||null,mirrorAttemptedAt:Date.now()});if(mirrorUri)copied++;else failed++;}catch(e){failed++;try{await putLocal({...row,mirrorAttemptedAt:Date.now()});}catch(markError){console.warn('Could not mark file mirror attempt',row.id,markError);}console.warn('File mirror failed',row.id,e);}}return {copied,failed};})();try{return await mirrorMigration;}finally{mirrorMigration=null;}}
 window.KhataFileStore={put,get,all,remove,exportAll,importAll,clearAll,mirrorExisting,mirrorToDownloads};
