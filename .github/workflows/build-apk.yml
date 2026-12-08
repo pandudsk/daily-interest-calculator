@@ -203,6 +203,7 @@ jobs:
               }
             }
             @PluginMethod public void ensureFolderStructure(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){JSObject result=new JSObject();result.put("created",false);result.put("supported",false);result.put("path","App-private storage only on Android below 10");call.resolve(result);return;}
               try {
                 android.content.ContentResolver resolver=getContext().getContentResolver();
                 String[] folders=new String[]{"Backup","Backup/Automatic Backups","Backup/Manual","Shop Documents","Credit Bills","Debits","Credits","Reports","Document","Bills","Payments"};
@@ -247,12 +248,13 @@ jobs:
               } catch(Exception e){call.reject("Could not configure automatic backup frequency",e);}
             }
             @PluginMethod public void ensureCustomerFolders(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){JSObject result=new JSObject();result.put("created",false);result.put("supported",false);call.resolve(result);return;}
               try {
                 String customerId=call.getString("customerId","");
                 String customerName=call.getString("customerName","Customer");
                 String safeName=customerName.trim().replaceAll("[\\\\/:*?\\\"<>|]","_").replaceAll("[. ]+$","");
                 if(safeName.isEmpty())safeName="Customer";
-                if(safeName.length()>70)safeName=safeName.substring(0,70);
+                if(safeName.length()>60)safeName=safeName.substring(0,60);
                 String idPart=customerId.replaceAll("[^A-Za-z0-9]","");
                 if(idPart.length()>8)idPart=idPart.substring(0,8);
                 if(idPart.isEmpty())idPart="legacy";
@@ -390,6 +392,13 @@ jobs:
                 JSObject result=new JSObject();result.put("uri",target.toString());result.put("path","Downloads/Daily Khata Book/"+android.text.TextUtils.join("/",safeParts)+"/"+safeFilename);call.resolve(result);
               } catch(Exception e){call.reject("Could not copy file into Downloads",e);}
             }
+            @PluginMethod public void deleteFile(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.resolve(new JSObject());return;}
+              String value=call.getString("uri");
+              if(value==null||value.trim().isEmpty()){call.reject("File URI is missing");return;}
+              try{int deleted=getContext().getContentResolver().delete(Uri.parse(value),null,null);if(deleted==0)throw new Exception("Managed Downloads copy was not found");JSObject result=new JSObject();result.put("deleted",true);call.resolve(result);}
+              catch(Exception e){call.reject("Could not delete managed Downloads copy",e);}
+            }
             @PluginMethod public void updateBackupSnapshot(PluginCall call) {
               String content=call.getString("content");
               if(content==null||content.trim().isEmpty()){call.reject("Backup snapshot is empty");return;}
@@ -400,6 +409,7 @@ jobs:
               } catch(Exception e){call.reject("Could not update background backup snapshot",e);}
             }
             @PluginMethod public void listBackupFiles(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.reject("Downloads backup archive requires Android 10 or later");return;}
               try {
                 com.getcapacitor.JSArray files=new com.getcapacitor.JSArray();
                 android.content.ContentResolver resolver=getContext().getContentResolver();
@@ -420,6 +430,7 @@ jobs:
               } catch(Exception e){call.reject("Could not list backup files",e);}
             }
             @PluginMethod public void readBackupFile(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.reject("Downloads backup archive requires Android 10 or later");return;}
               String filename=call.getString("filename");
               String folder=call.getString("folder","Backup");
               if(filename==null||filename.contains("/")||filename.contains("\\")||(!"Root".equals(folder)&&!"Backup".equals(folder)&&!"Backup/Automatic Backups".equals(folder)&&!"Backup/Manual".equals(folder))){call.reject("Invalid backup file selection");return;}
@@ -440,17 +451,19 @@ jobs:
               } catch(Exception e){call.reject("Could not read selected backup",e);}
             }
             @PluginMethod public void openBackup(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.reject("Opening a Downloads backup requires Android 10 or later");return;}
               try {
                 android.content.ContentResolver resolver=getContext().getContentResolver();
                 Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
                 String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
-                String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"};
-                Uri target=null;
-                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
-                  if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
+                if(target==null){
+                  String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic Backups/"};
+                  try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
+                    if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
+                  }
                 }
                 if(target==null){
-                  args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/Backup/Automatic Backups/"};
+                  String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"};
                   try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,args,null)){
                     if(cursor!=null&&cursor.moveToFirst())target=Uri.withAppendedPath(collection,cursor.getString(0));
                   }
@@ -464,8 +477,11 @@ jobs:
               } catch(Exception e){call.reject("Could not open backup file",e);}
             }
             @PluginMethod public void readDownloadsBackup(PluginCall call) {
+              if(Build.VERSION.SDK_INT<29){call.reject("Downloads backup requires Android 10 or later");return;}
               try {
                 android.content.ContentResolver resolver=getContext().getContentResolver();
+                String requestedUri=call.getString("uri");
+                Uri target=requestedUri==null?null:Uri.parse(requestedUri);
                 Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
                 String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
                 String[] args=new String[]{"automatic-backup.json",Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"};
@@ -480,24 +496,24 @@ jobs:
                   }
                 }
                 if(target==null){call.reject("Automatic backup file not found in Downloads");return;}
-                StringBuilder content=new StringBuilder();
-                try(java.io.InputStream in=resolver.openInputStream(target);java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8))){
-                  String line;while((line=reader.readLine())!=null){content.append(line).append('\n');}
+                java.io.ByteArrayOutputStream content=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=resolver.openInputStream(target)){
+                  if(in==null)throw new Exception("Could not open automatic backup");
+                  byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)content.write(buffer,0,count);
                 }
-                JSObject result=new JSObject();result.put("content",content.toString());call.resolve(result);
+                JSObject result=new JSObject();result.put("content",new String(content.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));result.put("uri",target.toString());call.resolve(result);
               } catch(Exception e){call.reject("Could not read backup file from Downloads",e);}
             }
             @PluginMethod public void deleteAllAppData(PluginCall call) {
               try {
-                // Remove every app-owned file in Downloads/Daily Khata Book, including
-                // backups, mirrored attachments and shop documents.
-                android.content.ContentResolver resolver=getContext().getContentResolver();
-                String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/";
-                String selection=MediaStore.MediaColumns.RELATIVE_PATH+" LIKE ?";
-                int deletedDownloads=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,selection,new String[]{relative+"%"});
-                // Also remove any item stored directly in the app folder.
-                deletedDownloads+=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
-                  MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{relative});
+                int deletedDownloads=0;
+                if(Build.VERSION.SDK_INT>=29){
+                  android.content.ContentResolver resolver=getContext().getContentResolver();
+                  String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/";
+                  String selection=MediaStore.MediaColumns.RELATIVE_PATH+" LIKE ?";
+                  deletedDownloads=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,selection,new String[]{relative+"%"});
+                  deletedDownloads+=resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI,MediaStore.MediaColumns.RELATIVE_PATH+"=?",new String[]{relative});
+                }
                 // Remove app-private backup snapshots and app files recursively.
                 java.io.File files=getContext().getFilesDir();
                 int deletedPrivate=deleteTreeContents(files);
