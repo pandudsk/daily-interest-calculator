@@ -1156,10 +1156,12 @@ jobs:
           test -s android/app/build/outputs/apk/release/app-release.apk
           test -s android/app/build/outputs/bundle/release/app-release.aab
           mkdir -p dist/store-release
-          cp android/app/build/outputs/apk/release/app-release.apk dist/store-release/Daily-Khata-Book-1.47-50-release.apk
-          cp android/app/build/outputs/bundle/release/app-release.aab dist/store-release/Daily-Khata-Book-1.47-50-release.aab
+          VERSION_NAME=1.47
+          VERSION_CODE=50
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/store-release/Daily-Khata-Book-${VERSION_NAME}-${VERSION_CODE}-release.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/store-release/Daily-Khata-Book-${VERSION_NAME}-${VERSION_CODE}-release.aab"
           sha256sum dist/store-release/* > dist/store-release/SHA256SUMS.txt
-          printf 'App: Daily Khata Book\nPackage: com.dintakurthi.dailyinterest\nVersion: 1.47\nVersion code: 50\nBuild type: signed release\nFormats: APK, AAB\n' > dist/store-release/RELEASE-INFO.txt
+          printf 'App: Daily Khata Book\nPackage: com.dintakurthi.dailyinterest\nVersion: %s\nVersion code: %s\nBuild type: signed release\nFormats: APK, AAB\n' "$VERSION_NAME" "$VERSION_CODE" > dist/store-release/RELEASE-INFO.txt
 
       - name: Upload Store Release Package Set
         uses: actions/upload-artifact@v4
