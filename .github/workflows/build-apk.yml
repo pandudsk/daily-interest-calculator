@@ -565,6 +565,7 @@ jobs:
           public class DailyKhataBackupWorker extends Worker {
             public DailyKhataBackupWorker(@NonNull Context context,@NonNull WorkerParameters params){super(context,params);}
             @NonNull @Override public Result doWork(){
+              if(android.os.Build.VERSION.SDK_INT<29)return Result.failure();
               try{
                 File snapshot=new File(getApplicationContext().getFilesDir(),"khata-backup-snapshot.json");
                 if(!snapshot.isFile()||snapshot.length()==0)return Result.retry();
