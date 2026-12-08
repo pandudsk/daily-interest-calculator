@@ -3,7 +3,7 @@ name: Build Daily Khata Book Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, release/v1.3-audit-share-print, v1.20-development, ui/design-6-navigation, feature/logo-cloud-backup, recovery/read-only-storage-key-rescue, build-525-last-backup-status ]
+    branches: [ main, release/v1.3-audit-share-print, v1.20-development, ui/design-6-navigation, feature/logo-cloud-backup, recovery/read-only-storage-key-rescue, build-525-last-backup-status, coderabbit-review-fixes ]
 
 jobs:
   build:
