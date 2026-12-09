@@ -539,6 +539,54 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
   color:#6725a7!important;font-weight:800!important;
 }
 
+
+/* Final navigation alignment: identical icon and label sizing on all five tabs. */
+.bottom-nav>.tab,
+.bottom-nav>.tab.active,
+.bottom-nav>.tab[data-tab="transactions"],
+.bottom-nav>.tab[data-tab="transactions"].active{
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:flex-start!important;
+  gap:0!important;transform:none!important;
+  height:60px!important;min-height:60px!important;
+  padding:0!important;margin:0!important;
+}
+.bottom-nav>.tab>.nav-icon,
+.bottom-nav>.tab.active>.nav-icon,
+.bottom-nav>.tab[data-tab="transactions"]>.nav-icon,
+.bottom-nav>.tab[data-tab="transactions"].active>.nav-icon{
+  position:static!important;inset:auto!important;top:auto!important;left:auto!important;
+  flex:0 0 46px!important;width:46px!important;height:46px!important;
+  min-width:46px!important;min-height:46px!important;
+  margin:0!important;padding:0!important;transform:none!important;
+  display:grid!important;place-items:center!important;box-sizing:border-box!important;
+}
+.bottom-nav>.tab>.nav-icon svg,
+.bottom-nav>.tab.active>.nav-icon svg,
+.bottom-nav>.tab[data-tab="transactions"]>.nav-icon svg,
+.bottom-nav>.tab[data-tab="transactions"].active>.nav-icon svg{
+  display:block!important;width:26px!important;height:26px!important;
+}
+.bottom-nav>.tab>span:last-child,
+.bottom-nav>.tab.active>span:last-child,
+.bottom-nav>.tab[data-tab="transactions"]>span:last-child,
+.bottom-nav>.tab[data-tab="transactions"].active>span:last-child{
+  position:static!important;inset:auto!important;top:auto!important;left:auto!important;
+  display:block!important;flex:0 0 14px!important;
+  width:100%!important;height:14px!important;max-width:none!important;
+  margin:-7px 0 0!important;padding:0!important;
+  overflow:visible!important;text-overflow:clip!important;
+  white-space:nowrap!important;text-align:center!important;
+  font-size:13px!important;line-height:14px!important;font-weight:700!important;
+}
+.bottom-nav>.tab[data-tab="transactions"]>.nav-icon,
+.bottom-nav>.tab[data-tab="transactions"].active>.nav-icon{
+  border-radius:50%!important;
+}
+.bottom-nav>.tab[data-tab="transactions"]{
+  margin-top:0!important;align-self:center!important;
+}
+
 </style></head><body class="auth-active">
 
 <div id="authGate" class="auth-gate">
