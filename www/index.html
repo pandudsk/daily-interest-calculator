@@ -453,6 +453,17 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 .shop-profile-logout-button:active{background:#ffebee;transform:translateY(1px)}
 .logout-3d-icon{display:block;width:43px;height:43px;flex:0 0 43px;filter:drop-shadow(0 4px 3px #5c233333)}
 .shop-profile-logout-card{display:contents}
+
+/* Mobile viewport containment: prevent customer detail and navigation overflow */
+html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+body,main,main>section,#customerDetail,#customerDetailContent,.customer-detail-content{min-width:0!important;max-width:100%!important}
+main{width:100%!important;overflow-x:clip!important}
+#customerDetail .customeritem,#customerDetail .customer-actions-panel,#customerDetail .customer-interest-box,#customerDetail .customer-detail-header{width:100%!important;min-width:0!important;max-width:100%!important}
+#customerDetail .customer-actions-panel *,#customerDetail .customer-interest-box *{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#customerDetail input,#customerDetail select,#customerDetail button{max-width:100%;min-width:0}
+.bottom-nav{left:6px!important;right:6px!important;inset-inline:6px!important;width:auto!important;max-width:none!important;min-width:0!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;padding-inline:2px!important;overflow:hidden!important}
+.bottom-nav>.tab{width:100%!important;min-width:0!important;max-width:100%!important;overflow:hidden!important;white-space:nowrap!important}
+.bottom-nav>.tab>span:last-child{width:100%!important;max-width:100%!important;overflow:hidden!important;text-overflow:clip!important}
 </style></head><body class="auth-active">
 
 <div id="authGate" class="auth-gate">
