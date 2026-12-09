@@ -797,7 +797,9 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
 #reportGeneratedStatementPage .report-statement-page-card{padding:18px!important}
 #reportGeneratedStatementContent .report-statement{display:block!important;margin-top:0!important}
 #reportGeneratedStatementContent .report-statement.hidden{display:block!important}
-#reportGeneratedStatementContent .pdf-preview-page{display:block;width:100%;height:auto;margin:12px auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 3px 12px #54248d14}
+#reportGeneratedStatementContent .statement-pdf-viewer{display:block;width:100%;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px #54248d14}
+#reportGeneratedStatementContent .statement-pdf-page{display:block;width:100%;height:auto;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff}
+#reportGeneratedStatementContent .statement-pdf-page+ .statement-pdf-page{border-top:1px solid #eee}
 #reportStatementPageContent .report-statement{display:block!important;margin-top:0!important}
 #reportStatementPageContent .report-statement.hidden{display:block!important}
 #reportStatementPageContent .report-statement h3{margin-top:0}
@@ -1326,7 +1328,9 @@ function renderReportDetail(){
    }catch(e){console.error('Statement PDF download failed',e);toast(e?.message||'Unable to download statement PDF')}
    finally{if(download){download.disabled=false;download.textContent='Download'}}
   }));area.append(bar);
-  preparedStatement.pages.forEach((page,i)=>{const img=document.createElement('img');img.className='pdf-preview-page';img.alt='Statement PDF page '+(i+1);img.src='data:image/jpeg;base64,'+page;area.append(img)});
+  const viewer=document.createElement('div');viewer.className='statement-pdf-viewer';viewer.setAttribute('aria-label','PDF statement preview');
+  preparedStatement.pages.forEach((page,i)=>{const img=document.createElement('img');img.className='statement-pdf-page';img.alt='Statement PDF page '+(i+1);img.src='data:image/jpeg;base64,'+page;viewer.append(img)});
+  area.append(viewer);
   showTab('reportGeneratedStatementPage');
  }
  actions.append(button('Preview Statement','',()=>{if(preparedStatement)renderPreview();else{showPeriodChooser();showTab('reportStatementPage')}}));
