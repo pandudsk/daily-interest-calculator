@@ -1311,7 +1311,7 @@ function renderReportDetail(){
   area.append(gen);
  }
  function renderPreview(){
-  const previewPage=$('reportGeneratedStatementContent');if(previewPage&&area.parentElement!==previewPage)previewPage.append(area);
+  const previewPage=$('reportGeneratedStatementContent');if(previewPage){previewPage.replaceChildren();previewPage.append(area)}
   area.innerHTML='';
   const period=document.createElement('p');period.className='muted';period.textContent='Statement Period: '+fmtDate(preparedStatement.periodStart)+' – '+fmtDate(preparedStatement.periodEnd);area.append(period);
   const bar=document.createElement('div');bar.className='pdf-preview-actions';
