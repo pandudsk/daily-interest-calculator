@@ -654,6 +654,47 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
  color:#6725a7!important;font-weight:800!important;
 }
 
+
+/* Customer tab parity fix: override legacy customer-only dimensions and label offset. */
+.bottom-nav>.tab[data-tab="customers"],
+.bottom-nav>.tab[data-tab="customers"].active{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:0!important;height:68px!important;
+  min-height:68px!important;margin:0!important;padding:0!important;
+  transform:none!important;overflow:visible!important;
+}
+.bottom-nav>.tab[data-tab="customers"]>.nav-icon,
+.bottom-nav>.tab[data-tab="customers"].active>.nav-icon{
+  position:relative!important;top:auto!important;left:auto!important;inset:auto!important;
+  flex:0 0 42px!important;width:42px!important;height:42px!important;
+  min-width:42px!important;min-height:42px!important;
+  margin:0!important;padding:0!important;display:grid!important;place-items:center!important;
+  border:1px solid rgba(255,255,255,.95)!important;border-radius:13px!important;
+  background:linear-gradient(145deg,#fdf7ff 0%,#e7d1fb 48%,#b77be5 100%)!important;
+  box-shadow:0 5px 10px rgba(92,35,150,.25),0 2px 3px rgba(255,255,255,.95) inset,0 -3px 5px rgba(111,43,164,.14) inset!important;
+  transform:none!important;
+}
+.bottom-nav>.tab[data-tab="customers"].active>.nav-icon{
+  background:linear-gradient(145deg,#c783f4 0%,#913bd4 52%,#6820ad 100%)!important;
+  box-shadow:0 6px 13px rgba(104,32,173,.34),0 2px 3px rgba(255,255,255,.55) inset,0 -3px 5px rgba(65,12,117,.22) inset!important;
+}
+.bottom-nav>.tab[data-tab="customers"]>.nav-icon svg,
+.bottom-nav>.tab[data-tab="customers"].active>.nav-icon svg{
+  width:27px!important;height:27px!important;display:block!important;
+}
+.bottom-nav>.tab[data-tab="customers"]>span:last-child,
+.bottom-nav>.tab[data-tab="customers"].active>span:last-child{
+  position:static!important;inset:auto!important;display:block!important;
+  flex:0 0 15px!important;width:100%!important;height:15px!important;
+  margin:3px 0 0!important;padding:0!important;
+  overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;
+  text-align:center!important;font-size:11px!important;line-height:15px!important;
+  font-weight:700!important;color:#655b70!important;
+}
+.bottom-nav>.tab[data-tab="customers"].active>span:last-child{
+  color:#6725a7!important;font-weight:800!important;
+}
+
 </style></head><body class="auth-active">
 
 <div id="authGate" class="auth-gate">
