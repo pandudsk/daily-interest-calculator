@@ -710,6 +710,59 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
   box-shadow:0 6px 13px rgba(104,32,173,.34),0 2px 3px rgba(255,255,255,.55) inset,0 -3px 5px rgba(65,12,117,.22) inset!important;
 }
 
+
+/* Lock identical dimensions and baseline for every navigation tab, including legacy Customers rules. */
+.bottom-nav>.tab,
+.bottom-nav>.tab.active,
+.bottom-nav>.tab[data-tab="dashboard"],
+.bottom-nav>.tab[data-tab="customers"],
+.bottom-nav>.tab[data-tab="transactions"],
+.bottom-nav>.tab[data-tab="reports"],
+.bottom-nav>.tab[data-tab="settings"]{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:0!important;
+  height:68px!important;min-height:68px!important;margin:0!important;padding:0!important;
+  transform:none!important;overflow:visible!important;
+}
+.bottom-nav>.tab>.nav-icon,
+.bottom-nav>.tab.active>.nav-icon,
+.bottom-nav>.tab[data-tab="dashboard"]>.nav-icon,
+.bottom-nav>.tab[data-tab="customers"]>.nav-icon,
+.bottom-nav>.tab[data-tab="transactions"]>.nav-icon,
+.bottom-nav>.tab[data-tab="reports"]>.nav-icon,
+.bottom-nav>.tab[data-tab="settings"]>.nav-icon{
+  position:relative!important;top:auto!important;left:auto!important;inset:auto!important;
+  flex:0 0 42px!important;width:42px!important;height:42px!important;
+  min-width:42px!important;min-height:42px!important;
+  margin:0!important;padding:0!important;box-sizing:border-box!important;
+  display:grid!important;place-items:center!important;transform:none!important;
+}
+.bottom-nav>.tab>.nav-icon svg,
+.bottom-nav>.tab.active>.nav-icon svg,
+.bottom-nav>.tab[data-tab="dashboard"]>.nav-icon svg,
+.bottom-nav>.tab[data-tab="customers"]>.nav-icon svg,
+.bottom-nav>.tab[data-tab="transactions"]>.nav-icon svg,
+.bottom-nav>.tab[data-tab="reports"]>.nav-icon svg,
+.bottom-nav>.tab[data-tab="settings"]>.nav-icon svg{
+  display:block!important;width:27px!important;height:27px!important;
+  min-width:27px!important;min-height:27px!important;max-width:27px!important;max-height:27px!important;
+}
+.bottom-nav>.tab>span:last-child,
+.bottom-nav>.tab.active>span:last-child,
+.bottom-nav>.tab[data-tab="dashboard"]>span:last-child,
+.bottom-nav>.tab[data-tab="customers"]>span:last-child,
+.bottom-nav>.tab[data-tab="transactions"]>span:last-child,
+.bottom-nav>.tab[data-tab="reports"]>span:last-child,
+.bottom-nav>.tab[data-tab="settings"]>span:last-child{
+  position:static!important;inset:auto!important;top:auto!important;left:auto!important;
+  display:block!important;flex:0 0 15px!important;
+  width:100%!important;height:15px!important;max-width:none!important;
+  margin:3px 0 0!important;padding:0!important;
+  overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;
+  text-align:center!important;font-size:11px!important;line-height:15px!important;
+  font-weight:700!important;
+}
+
 </style></head><body class="auth-active">
 
 <div id="authGate" class="auth-gate">
