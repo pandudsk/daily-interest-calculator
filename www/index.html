@@ -1268,7 +1268,7 @@ function renderReportDetail(){
   const typeField=document.createElement('div');typeField.className='field';
   const typeLabel=document.createElement('label');typeLabel.textContent='Statement Type';
   const type=document.createElement('select');type.id='statementPeriodType';
-  [['oneMonth','One Month'],['quarterly','Quarterly'],['halfYearly','Half-Yearly'],['yearly','Yearly'],['custom','Custom Dates']].forEach(([v,t])=>{let o=document.createElement('option');o.value=v;o.textContent=t;type.append(o)});
+  [['oneMonth','Monthly'],['quarterly','Quarterly'],['halfYearly','Half-Yearly'],['yearly','Yearly'],['custom','Custom Dates']].forEach(([v,t])=>{let o=document.createElement('option');o.value=v;o.textContent=t;type.append(o)});
   typeField.append(typeLabel,type);area.append(typeField);
   const detail=document.createElement('div');detail.className='grid';detail.style.marginTop='10px';area.append(detail);
   const now=new Date(),currentYear=now.getFullYear(),currentMonth=String(now.getMonth()+1).padStart(2,'0');
