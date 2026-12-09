@@ -219,8 +219,8 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 }
 .bottom-nav>.tab>.nav-icon{
   position:static!important;inset:auto!important;
-  display:grid!important;place-items:center!important;flex:0 0 46px!important;
-  width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;
+  display:grid!important;place-items:center!important;flex:0 0 40px!important;
+  width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;
   margin:0!important;padding:0!important;border:1px solid transparent!important;
   border-radius:14px!important;background:transparent!important;color:#756b80!important;
   box-shadow:none!important;transform:none!important;
@@ -228,7 +228,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 .bottom-nav>.tab>.nav-icon svg{display:block!important;width:24px!important;height:24px!important;stroke-width:2!important;filter:none!important}
 .bottom-nav>.tab>span:last-child{
   position:static!important;inset:auto!important;display:block!important;
-  width:100%!important;height:12px!important;margin:-7px 0 0!important;padding:0!important;
+  width:100%!important;height:12px!important;margin:-5px 0 0!important;padding:0!important;
   text-align:center!important;color:#756b80!important;font-size:10px!important;
   font-weight:650!important;line-height:12px!important;white-space:nowrap!important;
 }
@@ -246,7 +246,7 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
   box-shadow:0 4px 10px #6d35b540,inset 0 1px 2px #ffffff55!important;
 }
 .bottom-nav>.tab[data-tab="transactions"]>.nav-icon svg,
-.bottom-nav>.tab[data-tab="transactions"].active>.nav-icon svg{color:#fff!important;width:25px!important;height:25px!important;stroke-width:2.5!important}
+.bottom-nav>.tab[data-tab="transactions"].active>.nav-icon svg{color:#fff!important;width:22px!important;height:22px!important;stroke-width:2.5!important}
 .bottom-nav>.tab[data-tab="transactions"]>span:last-child,
 .bottom-nav>.tab[data-tab="transactions"].active>span:last-child{color:#6725a7!important;font-weight:800!important}
 .bottom-nav>.tab:focus-visible{outline:2px solid #8a35db!important;outline-offset:1px!important}
@@ -259,8 +259,8 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 
 /* Keep Customers icon and label exactly matched to Dashboard sizing */
 .bottom-nav>.tab[data-tab="customers"]>.nav-icon{
-  flex:0 0 46px!important;width:46px!important;height:46px!important;
-  min-width:46px!important;min-height:46px!important;
+  flex:0 0 40px!important;width:40px!important;height:40px!important;
+  min-width:40px!important;min-height:40px!important;
 }
 .bottom-nav>.tab[data-tab="customers"]>.nav-icon svg{
   display:block!important;width:24px!important;height:24px!important;
@@ -292,8 +292,8 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
   color:#6725a7!important;
 }
 .bottom-nav>.tab.active>.nav-icon{
-  flex:0 0 46px!important;width:46px!important;height:46px!important;
-  min-width:46px!important;min-height:46px!important;
+  flex:0 0 40px!important;width:40px!important;height:40px!important;
+  min-width:40px!important;min-height:40px!important;
   margin:0 auto!important;align-self:center!important;
   border:1px solid transparent!important;border-radius:14px!important;
   box-sizing:border-box!important;background:transparent!important;
@@ -304,18 +304,18 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
   color:#6725a7!important;font-weight:800!important;
 }
 
-/* Trial sizing: 26px SVG icons and 14px navigation labels */
+/* Compact sizing for phone screens: 22px icons and 10px labels */
 .bottom-nav .tab{gap:2px!important}
 .bottom-nav .tab .nav-icon svg,
 .bottom-nav .tab.active .nav-icon svg,
 .bottom-nav .tab[data-tab="transactions"] .nav-icon svg,
 .bottom-nav .tab[data-tab="transactions"].active .nav-icon svg{
-  width:26px!important;height:26px!important;
+  width:22px!important;height:22px!important;
 }
 .bottom-nav .tab>span:last-child,
 .bottom-nav .tab[data-tab="transactions"]>span:last-child,
 .bottom-nav .tab[data-tab="transactions"].active>span:last-child{
-  font-size:14px!important;line-height:14px!important;
+  font-size:10px!important;line-height:12px!important;
 }
 
 /* Keep every navigation label visually equal in weight and size */
@@ -323,25 +323,25 @@ body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
 .bottom-nav .tab.active>span:last-child,
 .bottom-nav .tab[data-tab="transactions"]>span:last-child,
 .bottom-nav .tab[data-tab="transactions"].active>span:last-child{
-  font-size:14px!important;line-height:14px!important;
+  font-size:10px!important;line-height:12px!important;
   font-weight:700!important;
 }
 
 /* Customers tab only: match the normal icon and label dimensions in both states */
 .bottom-nav > .tab[data-tab="customers"] > .nav-icon,
 .bottom-nav > .tab[data-tab="customers"].active > .nav-icon{
-  flex:0 0 46px!important;width:46px!important;height:46px!important;
-  min-width:46px!important;min-height:46px!important;
+  flex:0 0 40px!important;width:40px!important;height:40px!important;
+  min-width:40px!important;min-height:40px!important;
 }
 .bottom-nav > .tab[data-tab="customers"] > .nav-icon svg,
 .bottom-nav > .tab[data-tab="customers"].active > .nav-icon svg{
-  width:26px!important;height:26px!important;
+  width:22px!important;height:22px!important;
 }
 .bottom-nav > .tab[data-tab="customers"] > span:last-child,
 .bottom-nav > .tab[data-tab="customers"].active > span:last-child{
-  width:100%!important;height:14px!important;
-  margin:-7px 0 0!important;padding:0!important;
-  font-size:14px!important;line-height:14px!important;
+  width:100%!important;height:12px!important;
+  margin:-5px 0 0!important;padding:0!important;
+  font-size:10px!important;line-height:12px!important;
   font-weight:700!important;text-align:center!important;
 }
 
