@@ -1307,6 +1307,7 @@ function renderReportDetail(){
    catch(e){if(token===reportGenerationToken){console.error('Period statement PDF failed',e);toast('Unable to prepare statement PDF')}}
    finally{gen.disabled=false;gen.textContent='Generate Statement'}
   });
+  gen.style.marginTop='12px';
   area.append(gen);
  }
  function renderPreview(){
