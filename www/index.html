@@ -1314,10 +1314,17 @@ function renderReportDetail(){
   area.innerHTML='';
   const period=document.createElement('p');period.className='muted';period.textContent='Statement Period: '+fmtDate(preparedStatement.periodStart)+' – '+fmtDate(preparedStatement.periodEnd);area.append(period);
   const bar=document.createElement('div');bar.className='pdf-preview-actions';
-  bar.append(button('Share PDF','',async()=>{try{await window.NativeShare.sharePrepared(preparedStatement)}catch(e){if(e?.name!=='AbortError')toast('Unable to share PDF')}}));
-  bar.append(button('Preview Statement','secondary',async()=>{try{if(!window.NativePrint?.printPdf)throw new Error('PDF preview is unavailable');await window.NativePrint.printPdf({title:preparedStatement.title,base64:preparedStatement.base64})}catch(e){console.error('PDF preview failed',e);toast('Unable to open PDF preview')}}));
-  bar.append(button('Print PDF','secondary',async()=>{try{if(!window.NativePrint?.printPdf)throw new Error('PDF printing is unavailable');await window.NativePrint.printPdf({title:preparedStatement.title,base64:preparedStatement.base64})}catch(e){console.error('PDF print failed',e);toast('Unable to open PDF print dialog')}}));
-  bar.append(button('Change Period','secondary',()=>{showPeriodChooser();showTab('reportStatementPage')}));area.append(bar);
+  bar.append(button('Share','',async()=>{try{await window.NativeShare.sharePrepared(preparedStatement)}catch(e){if(e?.name!=='AbortError')toast('Unable to share PDF')}}));
+  bar.append(button('Download','secondary',async()=>{
+   const download=bar.querySelector('button:last-child');if(download){download.disabled=true;download.textContent='Downloading…'}
+   try{
+    if(!window.NativeBackupDownloads?.saveFile)throw new Error('PDF download service is unavailable. Please install the latest app build.');
+    const filename=(String(preparedStatement.title||'Statement').replace(/[\\/:*?"<>|]/g,'-').trim()||'Statement')+'.pdf';
+    await window.NativeBackupDownloads.saveFile({folder:'Statements',filename,base64:preparedStatement.base64,mimeType:'application/pdf'});
+    toast('Statement PDF saved to Downloads / Daily Khata Book / Statements');
+   }catch(e){console.error('Statement PDF download failed',e);toast(e?.message||'Unable to download statement PDF')}
+   finally{if(download){download.disabled=false;download.textContent='Download'}}
+  }));area.append(bar);
   preparedStatement.pages.forEach((page,i)=>{const img=document.createElement('img');img.className='pdf-preview-page';img.alt='Statement PDF page '+(i+1);img.src='data:image/jpeg;base64,'+page;area.append(img)});
   showTab('reportGeneratedStatementPage');
  }
