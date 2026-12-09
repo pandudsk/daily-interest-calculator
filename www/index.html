@@ -587,6 +587,73 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
   margin-top:0!important;align-self:center!important;
 }
 
+
+/* Neumorphic 3D navigation icon treatment: consistent across all five tabs. */
+.bottom-nav{
+ height:82px!important;min-height:82px!important;padding:6px 4px 5px!important;
+ align-items:center!important;overflow:visible!important;
+ background:linear-gradient(145deg,#fff 0%,#fbf8ff 100%)!important;
+ border:1px solid #eee4f8!important;border-radius:24px!important;
+ box-shadow:0 8px 24px rgba(91,35,145,.16),0 2px 5px rgba(255,255,255,.95) inset!important;
+}
+.bottom-nav>.tab,
+.bottom-nav>.tab.active,
+.bottom-nav>.tab[data-tab="transactions"],
+.bottom-nav>.tab[data-tab="transactions"].active{
+ height:68px!important;min-height:68px!important;width:100%!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:flex-start!important;gap:0!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:14px!important;background:transparent!important;
+ box-shadow:none!important;transform:none!important;overflow:visible!important;
+}
+.bottom-nav>.tab>.nav-icon,
+.bottom-nav>.tab.active>.nav-icon,
+.bottom-nav>.tab[data-tab="transactions"]>.nav-icon,
+.bottom-nav>.tab[data-tab="transactions"].active>.nav-icon{
+ position:relative!important;top:auto!important;left:auto!important;inset:auto!important;
+ flex:0 0 42px!important;width:42px!important;height:42px!important;
+ min-width:42px!important;min-height:42px!important;margin:0!important;padding:0!important;
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;
+ border:1px solid rgba(255,255,255,.95)!important;border-radius:13px!important;
+ background:linear-gradient(145deg,#fdf7ff 0%,#e7d1fb 48%,#b77be5 100%)!important;
+ color:#fff!important;
+ box-shadow:0 5px 10px rgba(92,35,150,.25),0 2px 3px rgba(255,255,255,.95) inset,0 -3px 5px rgba(111,43,164,.14) inset!important;
+ transform:none!important;transition:background .18s ease,box-shadow .18s ease!important;
+}
+.bottom-nav>.tab>.nav-icon::before{
+ content:"";position:absolute;inset:3px 5px auto;height:9px;border-radius:10px;
+ background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,0));
+ pointer-events:none;
+}
+.bottom-nav>.tab>.nav-icon svg,
+.bottom-nav>.tab.active>.nav-icon svg,
+.bottom-nav>.tab[data-tab="transactions"]>.nav-icon svg,
+.bottom-nav>.tab[data-tab="transactions"].active>.nav-icon svg{
+ position:relative;z-index:1;display:block!important;width:27px!important;height:27px!important;
+ filter:drop-shadow(0 1px 1px rgba(74,25,122,.25))!important;
+}
+.bottom-nav>.tab.active>.nav-icon,
+.bottom-nav>.tab[data-tab="transactions"]>.nav-icon,
+.bottom-nav>.tab[data-tab="transactions"].active>.nav-icon{
+ background:linear-gradient(145deg,#c783f4 0%,#913bd4 52%,#6820ad 100%)!important;
+ box-shadow:0 6px 13px rgba(104,32,173,.34),0 2px 3px rgba(255,255,255,.55) inset,0 -3px 5px rgba(65,12,117,.22) inset!important;
+}
+.bottom-nav>.tab>span:last-child,
+.bottom-nav>.tab.active>span:last-child,
+.bottom-nav>.tab[data-tab="transactions"]>span:last-child,
+.bottom-nav>.tab[data-tab="transactions"].active>span:last-child{
+ position:static!important;inset:auto!important;display:block!important;
+ flex:0 0 15px!important;width:100%!important;height:15px!important;
+ margin:3px 0 0!important;padding:0!important;overflow:visible!important;
+ white-space:nowrap!important;text-overflow:clip!important;text-align:center!important;
+ color:#655b70!important;font-size:11px!important;line-height:15px!important;font-weight:700!important;
+}
+.bottom-nav>.tab.active>span:last-child,
+.bottom-nav>.tab[data-tab="transactions"]>span:last-child,
+.bottom-nav>.tab[data-tab="transactions"].active>span:last-child{
+ color:#6725a7!important;font-weight:800!important;
+}
+
 </style></head><body class="auth-active">
 
 <div id="authGate" class="auth-gate">
@@ -732,7 +799,13 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
 </div>
  </aside>
 </div>
-<nav class="bottom-nav no-print" aria-label="Main navigation"><button class="tab active" type="button" data-tab="dashboard"><span class="nav-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><defs><linearGradient id="dash-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="0.5" stop-color="#7C3AED"/><stop offset="1" stop-color="#5B21B6"/></linearGradient><linearGradient id="dash-p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C4B5FD"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><linearGradient id="dash-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDE9FE"/></linearGradient></defs><rect x="8" y="8" width="22" height="22" rx="6" fill="url(#dash-p)"/><rect x="34" y="8" width="22" height="22" rx="6" fill="url(#dash-p2)" opacity="0.9"/><rect x="8" y="34" width="22" height="22" rx="6" fill="url(#dash-p2)" opacity="0.9"/><rect x="34" y="34" width="22" height="22" rx="6" fill="url(#dash-p)"/><rect x="13" y="13" width="12" height="4" rx="2" fill="white" opacity="0.9"/><rect x="13" y="20" width="8" height="3" rx="1.5" fill="white" opacity="0.6"/><circle cx="45" cy="19" r="5" fill="white" opacity="0.9"/><path d="M38 44 L44 38 L50 44 L56 38" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Dashboard</span></button><button class="tab" type="button" data-tab="customers"><span class="nav-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><defs><linearGradient id="cust-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="0.5" stop-color="#7C3AED"/><stop offset="1" stop-color="#5B21B6"/></linearGradient><linearGradient id="cust-p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C4B5FD"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><circle cx="24" cy="20" r="9" fill="url(#cust-p)"/><path d="M8 52 C8 40 14 36 24 36 C34 36 40 40 40 52 C40 54 38 56 36 56 L12 56 C10 56 8 54 8 52Z" fill="url(#cust-p)"/><circle cx="46" cy="22" r="7" fill="url(#cust-p2)"/><path d="M40 52 C40 42 44 39 48 39 C54 39 58 42 58 52 C58 54 56 56 54 56 L42 56 C40 56 40 54 40 52Z" fill="url(#cust-p2)"/><circle cx="24" cy="20" r="3.5" fill="white" opacity="0.85"/></svg></span><span>Customers</span></button><button class="tab" type="button" data-tab="transactions"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14 M5 12h14"/></svg></span><span>Entries</span></button><button class="tab" type="button" data-tab="reports"><span class="nav-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><defs><linearGradient id="report-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="0.5" stop-color="#7C3AED"/><stop offset="1" stop-color="#5B21B6"/></linearGradient><linearGradient id="report-p2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C4B5FD"/><stop offset="1" stop-color="#7C3AED"/></linearGradient><linearGradient id="report-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EDE9FE"/></linearGradient></defs><rect x="12" y="8" width="40" height="48" rx="8" fill="url(#report-w)" stroke="#7C3AED" stroke-width="2"/><rect x="12" y="8" width="40" height="12" rx="8" fill="url(#report-p)"/><rect x="20" y="12" width="14" height="3" rx="1.5" fill="white"/><path d="M20 44 L28 36 L34 40 L44 30" stroke="#7C3AED" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44" cy="30" r="3" fill="#7C3AED"/><rect x="20" y="47" width="24" height="3" rx="1.5" fill="#DDD6FE"/></svg></span><span>Reports</span></button><button class="tab" type="button" data-tab="settings"><span class="nav-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><defs><linearGradient id="settings-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A78BFA"/><stop offset="0.5" stop-color="#7C3AED"/><stop offset="1" stop-color="#5B21B6"/></linearGradient></defs><g fill="url(#settings-p)" stroke="url(#settings-p)" stroke-width="3" stroke-linejoin="round"><path d="M 46.6 28.6 L 46.8 29.7 L 51.8 28.9 L 51.8 35.1 L 46.8 34.3 L 46.6 35.4 L 44.7 39.9 L 44.1 40.8 L 48.2 43.8 L 43.8 48.2 L 40.8 44.1 L 39.9 44.7 L 35.4 46.6 L 34.3 46.8 L 35.1 51.8 L 28.9 51.8 L 29.7 46.8 L 28.6 46.6 L 24.1 44.7 L 23.2 44.1 L 20.2 48.2 L 15.8 43.8 L 19.9 40.8 L 19.3 39.9 L 17.4 35.4 L 17.2 34.3 L 12.2 35.1 L 12.2 28.9 L 17.2 29.7 L 17.4 28.6 L 19.3 24.1 L 19.9 23.2 L 15.8 20.2 L 20.2 15.8 L 23.2 19.9 L 24.1 19.3 L 28.6 17.4 L 29.7 17.2 L 28.9 12.2 L 35.1 12.2 L 34.3 17.2 L 35.4 17.4 L 39.9 19.3 L 40.8 19.9 L 43.8 15.8 L 48.2 20.2 L 44.1 23.2 L 44.7 24.1 Z"/></g><circle cx="32" cy="32" r="9" fill="white"/><circle cx="32" cy="32" r="5" fill="#7C3AED"/></svg></span><span>Settings</span></button></nav><div id="notice" class="notice" role="status"></div><div id="appLockOverlay" hidden style="position:fixed;inset:0;z-index:2000;background:linear-gradient(145deg,#6d35b5,#51258f);color:#fff;display:none;align-items:center;justify-content:center;padding:28px;text-align:center"><div style="width:min(100%,340px)"><div style="font-size:54px;margin-bottom:18px">🔒</div><h2 style="font-size:22px;margin:0 0 8px;color:#fff">Daily Khata Book Locked</h2><p id="appLockMessage" style="font-size:14px;line-height:1.55;color:#f0e5ff;margin:0 0 22px">Authenticate with fingerprint or your device PIN / pattern to continue.</p><button id="appLockRetry" type="button" style="min-width:160px;min-height:48px;background:#fff;color:#51258f">Unlock App</button></div></div>
+<nav class="bottom-nav no-print" aria-label="Main navigation">
+<button class="tab active" type="button" data-tab="dashboard"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"><rect x="9" y="9" width="19" height="19" rx="5"/><rect x="36" y="9" width="19" height="19" rx="5"/><rect x="9" y="36" width="19" height="19" rx="5"/><rect x="36" y="36" width="19" height="19" rx="5"/></g><path d="M14 17h9M41 17h9M14 44h9M41 44h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span>Dashboard</span></button>
+<button class="tab" type="button" data-tab="customers"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="nav-user-fill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b7ff"/><stop offset=".55" stop-color="#8b3de0"/><stop offset="1" stop-color="#5b159e"/></linearGradient></defs><circle cx="32" cy="19" r="10" fill="url(#nav-user-fill)" stroke="#fff" stroke-width="3.5"/><path d="M12 51c1-12 8-19 20-19s19 7 20 19c.3 3-1.8 5-4.8 5H16.8c-3 0-5.1-2-4.8-5Z" fill="url(#nav-user-fill)" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M25 13c3-3 8-3 11 0M19 47c2-6 6-9 12-10" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85"/></svg></span><span>Customers</span></button>
+<button class="tab" type="button" data-tab="transactions"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 14v36M14 32h36" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M32 8v8M8 32h8" stroke="#fff" stroke-width="2" opacity=".55" stroke-linecap="round"/></svg></span><span>Entries</span></button>
+<button class="tab" type="button" data-tab="reports"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M12 53h42" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="15" y="34" width="9" height="15" rx="3" fill="#fff"/><rect x="29" y="23" width="9" height="26" rx="3" fill="#fff"/><rect x="43" y="11" width="9" height="38" rx="3" fill="#fff"/><path d="M17 31c6-8 12-10 17-13 5-3 9-6 15-10" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></svg></span><span>Reports</span></button>
+<button class="tab" type="button" data-tab="settings"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M27 8h10l2 7a19 19 0 0 1 5 2l6-3 7 8-4 6a19 19 0 0 1 0 6l4 6-7 8-6-3a19 19 0 0 1-5 2l-2 7H27l-2-7a19 19 0 0 1-5-2l-6 3-7-8 4-6a19 19 0 0 1 0-6l-4-6 7-8 6 3a19 19 0 0 1 5-2Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="32" r="8" fill="none" stroke="#fff" stroke-width="4"/></svg></span><span>Settings</span></button>
+</nav><div id="notice" class="notice" role="status"></div><div id="appLockOverlay" hidden style="position:fixed;inset:0;z-index:2000;background:linear-gradient(145deg,#6d35b5,#51258f);color:#fff;display:none;align-items:center;justify-content:center;padding:28px;text-align:center"><div style="width:min(100%,340px)"><div style="font-size:54px;margin-bottom:18px">🔒</div><h2 style="font-size:22px;margin:0 0 8px;color:#fff">Daily Khata Book Locked</h2><p id="appLockMessage" style="font-size:14px;line-height:1.55;color:#f0e5ff;margin:0 0 22px">Authenticate with fingerprint or your device PIN / pattern to continue.</p><button id="appLockRetry" type="button" style="min-width:160px;min-height:48px;background:#fff;color:#51258f">Unlock App</button></div></div>
 
 <script src="app-version.js"></script><script src="native-backup.bundle.js"></script><script src="file-storage.bundle.js"></script><script src="native-share.bundle.js"></script><script src="native-print.bundle.js"></script><script src="native-reminders.bundle.js"></script><script src="native-app-lock.bundle.js"></script>
 <script>
