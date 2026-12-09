@@ -769,6 +769,22 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
   bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;
 }
 
+
+/* Reduce excess empty space beneath navigation labels while preserving icon and text sizes. */
+.bottom-nav{
+  height:70px!important;min-height:70px!important;
+  padding:4px 4px!important;box-sizing:border-box!important;
+}
+.bottom-nav>.tab,
+.bottom-nav>.tab.active,
+.bottom-nav>.tab[data-tab="dashboard"],
+.bottom-nav>.tab[data-tab="customers"],
+.bottom-nav>.tab[data-tab="transactions"],
+.bottom-nav>.tab[data-tab="reports"],
+.bottom-nav>.tab[data-tab="settings"]{
+  height:62px!important;min-height:62px!important;
+}
+
 </style></head><body class="auth-active">
 
 <div id="authGate" class="auth-gate">
