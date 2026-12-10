@@ -1322,9 +1322,12 @@ function renderReportDetail(){
    const download=bar.querySelector('button:last-child');if(download){download.disabled=true;download.textContent='Downloading…'}
    try{
     if(!window.NativeBackupDownloads?.saveFile)throw new Error('PDF download service is unavailable. Please install the latest app build.');
-    const filename=(String(preparedStatement.title||'Statement').replace(/[\\/:*?"<>|]/g,'-').trim()||'Statement')+'.pdf';
-    await window.NativeBackupDownloads.saveFile({folder:'Statements',filename,base64:preparedStatement.base64,mimeType:'application/pdf'});
-    toast('Statement PDF saved to Downloads / Daily Khata Book / Statements');
+    const selectedCustomer=(state.customers||[]).find(customer=>customer.id===reportSelectedId);
+    const customerFileName=String(selectedCustomer?.name||preparedStatement.title?.replace(/^Daily Interest Statement - /,'')||'Customer').replace(/[\\/:*?"<>|]/g,'-').trim()||'Customer';
+    const periodFileName=String(preparedStatement.periodStart||'').replace(/[^0-9-]/g,'')+'_to_'+String(preparedStatement.periodEnd||'').replace(/[^0-9-]/g,'');
+    const filename=customerFileName+'_'+periodFileName+'.pdf';
+    await window.NativeBackupDownloads.saveFile({folder:'Reports',filename,base64:preparedStatement.base64,mimeType:'application/pdf'});
+    toast('Statement saved to Downloads / Daily Khata Book / Reports');
    }catch(e){console.error('Statement PDF download failed',e);toast(e?.message||'Unable to download statement PDF')}
    finally{if(download){download.disabled=false;download.textContent='Download'}}
   }));area.append(bar);
