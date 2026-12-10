@@ -1316,7 +1316,8 @@ function renderReportDetail(){
  const area=document.createElement('div');area.id='reportStatement';area.className='report-statement hidden';box.append(actions,area);
  function button(label,cls,fn){let b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}
  function showPeriodChooser(){
-  // Keep period selection directly below the Ledger Summary on this customer detail page.
+  // Keep period controls under Ledger Summary; move the PDF preview to its own page.
+  if(area.parentElement!==box)box.append(area);
   area.classList.remove('hidden');area.innerHTML='';
   const title=document.createElement('h3');title.textContent='Select Statement Period';area.append(title);
   const typeField=document.createElement('div');typeField.className='field';
@@ -1360,19 +1361,22 @@ function renderReportDetail(){
   area.append(gen);
  }
  function renderPreview(){
-  // Replace only the period controls with the PDF preview, retaining Ledger Summary above.
+  // Render the PDF on its dedicated page, separate from Ledger Summary and period controls.
   area.innerHTML='';
+  const previewPage=$('reportGeneratedStatementContent');
+  const back=$('backFromGeneratedStatement');
+  if(previewPage){
+   previewPage.replaceChildren();
+   if(back){
+    back.type='button';
+    back.textContent='Back';
+    back.className='customer-detail-back statement-back';
+    back.setAttribute('aria-label','Back to statement period selection');
+   }
+  }
   const toolbar=document.createElement('div');
   toolbar.className='statement-toolbar';
-  const back=button('Back','customer-detail-back statement-back',()=>{
-   if(preparedStatement){window.NativeShare?.disposeStatement?.(preparedStatement);preparedStatement=null;}
-   reportGenerationToken++;
-   showPeriodChooser();
-   showTab('reportCustomerDetail');
-   window.scrollTo({top:0,left:0,behavior:'instant'});
-  });
-  back.setAttribute('aria-label','Back to period selection');
-  toolbar.append(back);
+  if(back)toolbar.append(back);
   const toolbarActions=document.createElement('div');
   toolbarActions.className='statement-toolbar-actions';
   toolbar.append(toolbarActions);
@@ -1399,9 +1403,10 @@ function renderReportDetail(){
   const pageCount=preparedStatement.pages.length;
   preparedStatement.pages.forEach((page,i)=>{const wrap=document.createElement('div');wrap.className='statement-pdf-page-wrap';const img=document.createElement('img');img.className='statement-pdf-page';img.alt='Statement PDF page '+(i+1)+' of '+pageCount;img.src='data:image/jpeg;base64,'+page;const number=document.createElement('span');number.className='statement-page-number';number.textContent=(i+1)+' / '+pageCount;wrap.append(img,number);viewer.append(wrap)});
   area.append(viewer);
-  showTab('reportCustomerDetail');
+  if(previewPage&&area.parentElement!==previewPage)previewPage.append(area);
+  showTab('reportGeneratedStatementPage');
  }
- actions.append(button('Preview Statement','',()=>{if(preparedStatement){window.NativeShare?.disposeStatement?.(preparedStatement);preparedStatement=null;reportGenerationToken++;}showPeriodChooser();showTab('reportStatementPage');window.scrollTo({top:0,left:0,behavior:'instant'});}));
+ actions.append(button('Preview Statement','',()=>{if(preparedStatement){window.NativeShare?.disposeStatement?.(preparedStatement);preparedStatement=null;reportGenerationToken++;}showPeriodChooser();showTab('reportCustomerDetail');window.scrollTo({top:0,left:0,behavior:'instant'});}));
 }
 function statement(){let c=current();if(!c)return 'No customer selected';let d=$('calcDate').value||todayISO(),a=ledger(c,'credit',d),j=ledger(c,'debit',d),f=a.total-j.total;let lines=[`DAILY INTEREST STATEMENT - ${c.name}`,`As of ${fmtDate(d)}`,'',`Appulu principal: ${money(a.principal)}`,`Appulu interest: ${money(a.interest)}`,`Appulu with interest: ${money(a.total)}`,'',`Jamalu principal: ${money(j.principal)}`,`Jamalu interest: ${money(j.interest)}`,`Jamalu with interest: ${money(j.total)}`,'',`FINAL SETTLEMENT: ${money(f)}`,'','TRANSACTIONS'];c.transactions.slice().sort((x,y)=>x.date.localeCompare(y.date)).forEach(x=>lines.push(`${x.date} | ${x.type.toUpperCase()} | ${money(x.amount)}${x.description?' | '+x.description:''}`));return lines.join('\n')}function makeShareData(c,from,to){
  const previous=new Date(from+'T00:00:00');previous.setDate(previous.getDate()-1);const before=previous.getFullYear()+'-'+String(previous.getMonth()+1).padStart(2,'0')+'-'+String(previous.getDate()).padStart(2,'0');
