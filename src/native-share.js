@@ -47,15 +47,15 @@ function renderStatementPages(data) {
   function newPage(){
     canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;ctx=canvas.getContext('2d');
     ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-    ctx.fillStyle='#51258f';ctx.fillRect(0,0,W,18);
     pageNo++;
     if(pageNo===1){
+      ctx.fillStyle='#51258f';ctx.fillRect(0,0,W,18);
       ctx.fillStyle='#241b2d';ctx.font='bold 34px Arial, sans-serif';ctx.fillText('DAILY INTEREST STATEMENT',M,82);
       ctx.fillStyle='#766b84';ctx.font='25px Arial, sans-serif';ctx.fillText(String(data.customerName||''),M,125);
       ctx.fillStyle='#766b84';ctx.font='21px Arial, sans-serif';ctx.fillText('Period: '+date(data.periodStart)+' to '+date(data.periodEnd)+'   |   '+(data.interestEnabled===false?'Interest: disabled':'Interest: ₹'+data.rate+' per ₹100 / month'),M,164);
       ctx.strokeStyle='#d9c9ed';ctx.beginPath();ctx.moveTo(M,190);ctx.lineTo(W-M,190);ctx.stroke();
       y=224;
-    } else { y=82; }
+    } else { y=64; }
   }
   function footer(){ctx.fillStyle='#766b84';ctx.font='18px Arial';ctx.fillText("Dintakurthi's Finsol  •  Page "+pageNo,W-M-250,H-30);pages.push(canvas.toDataURL('image/jpeg',0.9).split(',')[1]);}
   function ensure(h){if(y+h>H-75){footer();newPage()}}
