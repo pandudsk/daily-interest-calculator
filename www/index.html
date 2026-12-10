@@ -797,8 +797,8 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
 #reportGeneratedStatementPage .report-statement-page-card{padding:18px!important}
 #reportGeneratedStatementContent .report-statement{display:block!important;margin-top:0!important}
 #reportGeneratedStatementContent .report-statement.hidden{display:block!important}
-#reportGeneratedStatementContent .statement-pdf-viewer{display:block;width:100%;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px #54248d14}
-#reportGeneratedStatementContent .statement-pdf-page{display:block;width:100%;height:auto;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff}
+#reportGeneratedStatementContent .statement-pdf-viewer{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:hidden;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px #54248d14}
+#reportGeneratedStatementContent .statement-pdf-page{display:block;width:100%!important;max-width:100%!important;height:auto!important;box-sizing:border-box;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;object-fit:contain}
 #reportGeneratedStatementContent .statement-pdf-page+ .statement-pdf-page{border-top:1px solid #eee}
 #reportStatementPageContent .report-statement{display:block!important;margin-top:0!important}
 #reportStatementPageContent .report-statement.hidden{display:block!important}
@@ -1269,7 +1269,7 @@ function renderReportDetail(){
  const area=document.createElement('div');area.id='reportStatement';area.className='report-statement hidden';box.append(actions,area);
  function button(label,cls,fn){let b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}
  function showPeriodChooser(){
-  const chooserPage=$('reportStatementPageContent');if(chooserPage&&area.parentElement!==chooserPage)chooserPage.append(area);
+  const chooserPage=$('reportStatementPageContent');if(chooserPage){chooserPage.replaceChildren();if(area.parentElement!==chooserPage)chooserPage.append(area)}
   area.classList.remove('hidden');area.innerHTML='';
   const title=document.createElement('h3');title.textContent='Select Statement Period';area.append(title);
   const typeField=document.createElement('div');typeField.className='field';
@@ -1313,7 +1313,7 @@ function renderReportDetail(){
   area.append(gen);
  }
  function renderPreview(){
-  const previewPage=$('reportGeneratedStatementContent');if(previewPage){previewPage.replaceChildren();previewPage.append(area)}
+  const previewPage=$('reportGeneratedStatementContent');if(previewPage){previewPage.replaceChildren();if(area.parentElement!==previewPage)previewPage.append(area)}
   area.innerHTML='';
   const period=document.createElement('p');period.className='muted';period.textContent='Statement Period: '+fmtDate(preparedStatement.periodStart)+' – '+fmtDate(preparedStatement.periodEnd);area.append(period);
   const bar=document.createElement('div');bar.className='pdf-preview-actions';
