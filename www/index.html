@@ -1517,7 +1517,8 @@ $('deleteAllBtn').onclick=async()=>{
  byId('headerLogoTap')?.addEventListener('click',open);
  byId('headerLogoTap')?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
  byId('closeShopProfileOverlay')?.addEventListener('click',close);
- const backdrop=byId('shopProfileBackdrop');overlay?.addEventListener('click',event=>{if(event.target===overlay||event.target===backdrop)close();});
+ const backdrop=byId('shopProfileBackdrop');backdrop?.addEventListener('click',event=>{event.preventDefault();close();});overlay?.addEventListener('click',event=>{if(event.target===overlay||event.target===backdrop)close();});
+ let shopSwipeStartX=0,shopSwipeStartY=0;const shopPanel=overlay?.querySelector('.shop-profile-panel');shopPanel?.addEventListener('touchstart',event=>{const touch=event.changedTouches?.[0];if(touch){shopSwipeStartX=touch.clientX;shopSwipeStartY=touch.clientY;}},{passive:true});shopPanel?.addEventListener('touchend',event=>{const touch=event.changedTouches?.[0];if(!touch)return;const deltaX=touch.clientX-shopSwipeStartX,deltaY=touch.clientY-shopSwipeStartY;if(deltaX < -85 && Math.abs(deltaX)>Math.abs(deltaY)*1.4)close();},{passive:true});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.classList.contains('hidden'))close();});
  byId('sendTransferBtn')?.addEventListener('click',async()=>{
   const button=byId('sendTransferBtn');if(button)button.disabled=true;
