@@ -47,6 +47,9 @@ jobs:
       - name: Bundle native Android App Lock bridge
         run: npx esbuild src/native-app-lock.js --bundle --format=iife --outfile=www/native-app-lock.bundle.js
 
+      - name: Bundle native Android Back Gesture bridge
+        run: npx esbuild src/native-app-navigation.js --bundle --format=iife --outfile=www/native-app-navigation.bundle.js
+
       - name: Add Android platform
         run: npx cap add android
 
