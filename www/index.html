@@ -800,6 +800,19 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
 #reportGeneratedStatementContent .report-statement.hidden,#reportStatementPageContent .report-statement.hidden{display:none!important}
 #reportGeneratedStatementContent .statement-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 0 12px;margin:0 0 12px;background:transparent;color:inherit;border:0;border-radius:0}
 #reportGeneratedStatementContent .statement-toolbar .statement-back{display:grid;place-items:center;flex:0 0 60px;width:60px;min-width:60px;height:35px;min-height:35px;padding:0;background:#713bb9;color:#fff;border:1px solid #713bb9;border-radius:10px;font-size:12px;font-weight:700}
+#reportGeneratedStatementContent .statement-toolbar #backFromGeneratedStatement,
+#reportGeneratedStatementContent .statement-toolbar .statement-back{
+ display:flex!important;visibility:visible!important;opacity:1!important;
+ position:relative!important;flex:0 0 60px!important;
+ width:60px!important;min-width:60px!important;max-width:60px!important;
+ height:36px!important;min-height:36px!important;max-height:36px!important;
+ align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;margin:0!important;padding:0!important;
+ order:0!important;flex-shrink:0!important;
+ background:#713bb9!important;color:#fff!important;
+ border:1px solid #713bb9!important;border-radius:10px!important;
+ font-size:12px!important;font-weight:700!important;line-height:1!important;
+}
 #reportGeneratedStatementContent .statement-toolbar-actions{display:flex;gap:8px;flex:0 0 auto;margin-left:auto}
 #reportGeneratedStatementContent .statement-toolbar-actions button{padding:9px 10px;font-size:12px;border:1px solid var(--line);background:var(--surface,#fff);color:var(--deep)}
 #reportGeneratedStatementContent .statement-toolbar-actions .statement-toolbar-icon{display:grid;place-items:center;width:42px;height:40px;min-width:42px;padding:8px;border:1px solid var(--line);background:var(--surface,#fff);color:var(--deep);border-radius:10px}
@@ -1346,12 +1359,34 @@ function renderReportDetail(){
   area.append(gen);
  }
  function renderPreview(){
-  const previewPage=$('reportGeneratedStatementContent');const back=$('backFromGeneratedStatement');if(previewPage){previewPage.replaceChildren();if(back)previewPage.append(back);if(area.parentElement!==previewPage)previewPage.append(area)}
+  const previewPage=$('reportGeneratedStatementContent');
+  const back=$('backFromGeneratedStatement');
+  // Rebuild the generated-statement container without losing the original Back button node or its click handler.
   area.innerHTML='';
-  const toolbar=document.createElement('div');toolbar.className='statement-toolbar';
-  if(back){back.textContent='Back';back.className='customer-detail-back statement-back';back.setAttribute('aria-label','Back to statement period selection');}
-  const toolbarActions=document.createElement('div');toolbarActions.className='statement-toolbar-actions';
-  if(back)toolbar.append(back);toolbar.append(toolbarActions);area.append(toolbar);
+  if(previewPage){
+   previewPage.replaceChildren();
+   if(area.parentElement!==previewPage)previewPage.append(area);
+  }
+  const toolbar=document.createElement('div');
+  toolbar.className='statement-toolbar';
+  if(back){
+   back.type='button';
+   back.textContent='Back';
+   back.className='customer-detail-back statement-back';
+   back.setAttribute('aria-label','Back to statement period selection');
+   back.style.setProperty('display','flex','important');
+   back.style.setProperty('visibility','visible','important');
+   back.style.setProperty('width','60px','important');
+   back.style.setProperty('min-width','60px','important');
+   back.style.setProperty('height','36px','important');
+   back.style.setProperty('min-height','36px','important');
+   back.style.setProperty('flex','0 0 60px','important');
+   toolbar.append(back);
+  }
+  const toolbarActions=document.createElement('div');
+  toolbarActions.className='statement-toolbar-actions';
+  toolbar.append(toolbarActions);
+  area.append(toolbar);
   toolbarActions.append(button('Share','',async()=>{try{await window.NativeShare.sharePrepared(preparedStatement)}catch(e){const reason=String(e?.name||'')+' '+String(e?.message||'')+' '+String(e?.code||'');if(!/abort|cancel|dismiss/i.test(reason)){console.error('Statement share failed',e);toast('Unable to share PDF')}}}));
   toolbarActions.append(button('Download','',async()=>{
    const download=toolbarActions.querySelector('button:last-child');if(download){download.disabled=true;download.textContent='Saving…'}
