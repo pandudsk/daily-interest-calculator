@@ -328,7 +328,7 @@ jobs:
               if(Build.VERSION.SDK_INT<29){call.reject("Public Downloads attachments require Android 10 or later");return;}
               Uri staged=null;
               try {
-                String normalized=requestedFolder.replace('\\\\','/').trim();
+                String normalized=requestedFolder.replace("\\\\","/").trim();
                 String[] parts=normalized.split("/");
                 java.util.ArrayList<String> safeParts=new java.util.ArrayList<>();
                 for(String part:parts){
