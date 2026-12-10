@@ -16,7 +16,8 @@
     "@capacitor/share": "^7.0.2",
     "@capacitor/local-notifications": "^7.0.2",
     "@capacitor-firebase/authentication": "^7.5.0",
-    "firebase": "^11.10.0"
+    "firebase": "^11.10.0",
+    "@capacitor/app": "^7.0.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
