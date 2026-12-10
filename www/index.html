@@ -1343,7 +1343,7 @@ function renderReportDetail(){
     await window.NativeBackupDownloads.saveFile({folder:'Reports',filename,base64:preparedStatement.base64,mimeType:'application/pdf'});
     toast('Statement saved to Downloads / Daily Khata Book / Reports');
    }catch(e){console.error('Statement PDF download failed',e);toast(e?.message||'Unable to download statement PDF')}
-   finally{if(download){download.disabled=false;download.textContent='Download'}}
+   finally{if(download){download.disabled=false;download.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"></path></svg>'}}
   }));
   const shareIconButton=toolbarActions.querySelector('button:first-child');
   if(shareIconButton){shareIconButton.classList.add('statement-toolbar-icon');shareIconButton.setAttribute('aria-label','Share statement PDF');shareIconButton.title='Share';shareIconButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"></path></svg>';}
