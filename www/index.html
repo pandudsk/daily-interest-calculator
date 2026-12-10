@@ -1512,14 +1512,18 @@ $('deleteAllBtn').onclick=async()=>{
    panelBody.querySelectorAll('details.settings-card[open]').forEach(card=>{if(card!==opened)card.open=false;});
   },true);
  }
- function open(){if(!overlay)return;window.updateHeaderShopLogo?.();const headerLogo=byId('shopOverlayHeaderLogo');if(headerLogo){const photo=String(state?.profile?.photo||'');headerLogo.onerror=()=>{headerLogo.onerror=null;headerLogo.src='assets/app-icon.png';headerLogo.style.objectFit='contain';};headerLogo.src=photo||'assets/app-icon.png';headerLogo.alt=photo?'Shop profile photo':'Daily Khata Book logo';headerLogo.style.objectFit=photo?'cover':'contain';headerLogo.style.display='block';}const headerName=byId('shopOverlayHeaderName');if(headerName)headerName.textContent=state?.profile?.storeName?.trim()||'Shop Profile';overlay.classList.remove('hidden');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
- function close(){if(!overlay)return;overlay.classList.add('hidden');overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+ let previousBodyOverflow='';
+ function open(){if(!overlay)return;window.updateHeaderShopLogo?.();const headerLogo=byId('shopOverlayHeaderLogo');if(headerLogo){const photo=String(state?.profile?.photo||'');headerLogo.onerror=()=>{headerLogo.onerror=null;headerLogo.src='assets/app-icon.png';headerLogo.style.objectFit='contain';};headerLogo.src=photo||'assets/app-icon.png';headerLogo.alt=photo?'Shop profile photo':'Daily Khata Book logo';headerLogo.style.objectFit=photo?'cover':'contain';headerLogo.style.display='block';}const headerName=byId('shopOverlayHeaderName');if(headerName)headerName.textContent=state?.profile?.storeName?.trim()||'Shop Profile';previousBodyOverflow=document.body.style.overflow;overlay.classList.remove('hidden');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
+ function close(){if(!overlay||overlay.classList.contains('hidden'))return;overlay.classList.add('hidden');overlay.setAttribute('aria-hidden','true');document.body.style.overflow=previousBodyOverflow;}
  byId('headerLogoTap')?.addEventListener('click',open);
  byId('headerLogoTap')?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
- byId('closeShopProfileOverlay')?.addEventListener('click',close);
- const backdrop=byId('shopProfileBackdrop');backdrop?.addEventListener('click',event=>{event.preventDefault();close();});overlay?.addEventListener('click',event=>{if(event.target===overlay||event.target===backdrop)close();});
- let shopSwipeStartX=0,shopSwipeStartY=0;const shopPanel=overlay?.querySelector('.shop-profile-panel');shopPanel?.addEventListener('touchstart',event=>{const touch=event.changedTouches?.[0];if(touch){shopSwipeStartX=touch.clientX;shopSwipeStartY=touch.clientY;}},{passive:true});shopPanel?.addEventListener('touchend',event=>{const touch=event.changedTouches?.[0];if(!touch)return;const deltaX=touch.clientX-shopSwipeStartX,deltaY=touch.clientY-shopSwipeStartY;if(deltaX < -85 && Math.abs(deltaX)>Math.abs(deltaY)*1.4)close();},{passive:true});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.classList.contains('hidden'))close();});
+ // Capture close actions before nested settings controls can intercept the event.
+ overlay?.addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null;if(target?.closest('#closeShopProfileOverlay,#shopProfileBackdrop')){event.preventDefault();event.stopPropagation();close();}else if(target===overlay){event.preventDefault();close();}},true);
+ // Track the gesture on the overlay itself so scrolling/nested cards cannot swallow the swipe.
+ let shopSwipeStartX=0,shopSwipeStartY=0,shopSwipeTracking=false;
+ overlay?.addEventListener('touchstart',event=>{const touch=event.changedTouches?.[0];shopSwipeTracking=!!touch&&!!touch.target?.closest?.('.shop-profile-panel');if(touch&&shopSwipeTracking){shopSwipeStartX=touch.clientX;shopSwipeStartY=touch.clientY;}},{passive:true,capture:true});
+ overlay?.addEventListener('touchend',event=>{if(!shopSwipeTracking)return;shopSwipeTracking=false;const touch=event.changedTouches?.[0];if(!touch)return;const deltaX=touch.clientX-shopSwipeStartX,deltaY=touch.clientY-shopSwipeStartY;if(deltaX < -65 && Math.abs(deltaX)>Math.abs(deltaY)*1.25)close();},{passive:true,capture:true});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay?.classList.contains('hidden'))close();});
  byId('sendTransferBtn')?.addEventListener('click',async()=>{
   const button=byId('sendTransferBtn');if(button)button.disabled=true;
   try{
