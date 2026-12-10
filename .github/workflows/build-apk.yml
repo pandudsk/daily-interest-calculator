@@ -324,14 +324,15 @@ jobs:
               String filename=call.getString("filename","attachment.bin");
               String base64=call.getString("base64");
               String mime=call.getString("mimeType","application/octet-stream");
-              if(base64==null){call.reject("File content is missing");return;}
+              if(base64==null||base64.trim().isEmpty()){call.reject("File content is missing");return;}
               if(Build.VERSION.SDK_INT<29){call.reject("Public Downloads attachments require Android 10 or later");return;}
+              Uri staged=null;
               try {
-                String normalized=requestedFolder.replace('\\','/').trim();
+                String normalized=requestedFolder.replace('\\\\','/').trim();
                 String[] parts=normalized.split("/");
                 java.util.ArrayList<String> safeParts=new java.util.ArrayList<>();
                 for(String part:parts){
-                  String safe=part.trim().replaceAll("[\\\\/:*?\\\"<>|]","_").replaceAll("[. ]+$","");
+                  String safe=part.trim().replaceAll("[\\\\\\\\/:*?\\\"<>|]","_").replaceAll("[. ]+$","");
                   if(safe.isEmpty()||".".equals(safe)||"..".equals(safe))continue;
                   safeParts.add(safe.length()>70?safe.substring(0,70):safe);
                 }
@@ -341,43 +342,45 @@ jobs:
                 else if("Bills".equals(root))safeParts.set(0,"Credit Bills");
                 else if("Payments".equals(root))safeParts.set(0,"Debits");
                 else if(!"Shop Documents".equals(root)&&!"Credit Bills".equals(root)&&!"Debits".equals(root)&&!"Credits".equals(root)&&!"Reports".equals(root))
-                  throw new Exception("Unsupported Daily Khata Book folder");
-                String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"+android.text.TextUtils.join("/",safeParts);
-                String safeFilename=filename.replaceAll("[\\\\/:*?\\\"<>|]","_").replaceAll("[. ]+$","");
+                  throw new Exception("Unsupported Daily Khata Book folder: "+root);
+                String relative=Environment.DIRECTORY_DOWNLOADS+"/Daily Khata Book/"+android.text.TextUtils.join("/",safeParts)+"/";
+                String safeFilename=filename.replaceAll("[\\\\\\\\/:*?\\\"<>|]","_").replaceAll("[. ]+$","");
                 if(safeFilename.isEmpty())safeFilename="attachment.bin";
+                byte[] expected=android.util.Base64.decode(base64,android.util.Base64.DEFAULT);
+                if(expected.length==0)throw new Exception("PDF content is empty");
                 android.content.ContentResolver resolver=getContext().getContentResolver();
+                Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
+                java.util.ArrayList<Uri> previous=new java.util.ArrayList<>();
+                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{safeFilename,relative},null)){
+                  if(cursor!=null)while(cursor.moveToNext())previous.add(Uri.withAppendedPath(collection,cursor.getString(0)));
+                }
+                String stagedName=safeFilename+".pending-"+java.util.UUID.randomUUID().toString();
                 ContentValues values=new ContentValues();
-                values.put(MediaStore.MediaColumns.DISPLAY_NAME,safeFilename);
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME,stagedName);
                 values.put(MediaStore.MediaColumns.MIME_TYPE,mime);
                 values.put(MediaStore.MediaColumns.RELATIVE_PATH,relative);
                 values.put(MediaStore.MediaColumns.IS_PENDING,1);
-                Uri collection=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-                String selection=MediaStore.MediaColumns.DISPLAY_NAME+"=? AND "+MediaStore.MediaColumns.RELATIVE_PATH+"=?";
-                Uri target=null;
-                java.util.ArrayList<Uri> duplicates=new java.util.ArrayList<>();
-                try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{safeFilename,relative+"/"},null)){
-                  if(cursor!=null)while(cursor.moveToNext()){
-                    Uri found=Uri.withAppendedPath(collection,cursor.getString(0));
-                    if(target==null)target=found;else duplicates.add(found);
-                  }
+                staged=resolver.insert(collection,values);
+                if(staged==null)throw new Exception("Android could not create a temporary file in Downloads");
+                try(OutputStream out=resolver.openOutputStream(staged,"w")){
+                  if(out==null)throw new Exception("Android could not open the temporary PDF file");
+                  out.write(expected);out.flush();
                 }
-                if(target==null)target=resolver.insert(collection,values);
-                else { ContentValues pending=new ContentValues();pending.put(MediaStore.MediaColumns.IS_PENDING,1);resolver.update(target,pending,null,null); }
-                if(target==null)throw new Exception("Could not create or update file in Downloads");
-                try(OutputStream out=resolver.openOutputStream(target,"w")){
-                  if(out==null)throw new Exception("Could not open output file");
-                  out.write(android.util.Base64.decode(base64,android.util.Base64.DEFAULT));out.flush();
+                java.io.ByteArrayOutputStream verify=new java.io.ByteArrayOutputStream();
+                try(java.io.InputStream in=resolver.openInputStream(staged)){
+                  if(in==null)throw new Exception("Android could not verify the saved PDF");
+                  byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)verify.write(buffer,0,count);
                 }
-                ContentValues done=new ContentValues();done.put(MediaStore.MediaColumns.IS_PENDING,0);
-                resolver.update(target,done,null,null);
-                for(Uri duplicate:duplicates)resolver.delete(duplicate,null,null);
-                if("shop-profile-photo.jpg".equals(safeFilename)){
-                  try(android.database.Cursor cursor=resolver.query(collection,new String[]{MediaStore.MediaColumns._ID},selection,new String[]{"shop-photo",relative+"/"},null)){
-                    if(cursor!=null)while(cursor.moveToNext())resolver.delete(Uri.withAppendedPath(collection,cursor.getString(0)),null,null);
-                  }
-                }
-                JSObject result=new JSObject();result.put("uri",target.toString());result.put("path","Downloads/Daily Khata Book/"+android.text.TextUtils.join("/",safeParts)+"/"+safeFilename);call.resolve(result);
-              } catch(Exception e){call.reject("Could not copy file into Downloads",e);}
+                if(verify.size()!=expected.length)throw new Exception("Saved PDF verification failed: file size does not match");
+                ContentValues publish=new ContentValues();
+                publish.put(MediaStore.MediaColumns.DISPLAY_NAME,safeFilename);
+                publish.put(MediaStore.MediaColumns.IS_PENDING,0);
+                int updated=resolver.update(staged,publish,null,null);
+                if(updated<=0)throw new Exception("Android could not publish the PDF in Downloads");
+                for(Uri old:previous)try{resolver.delete(old,null,null);}catch(Exception cleanup){android.util.Log.w("NativeBackupDownloads","Could not remove previous file",cleanup);}
+                JSObject result=new JSObject();result.put("uri",staged.toString());result.put("path","Downloads/Daily Khata Book/"+android.text.TextUtils.join("/",safeParts)+"/"+safeFilename);result.put("bytes",expected.length);result.put("verified",true);call.resolve(result);
+              } catch(Exception e){if(staged!=null)try{getContext().getContentResolver().delete(staged,null,null);}catch(Exception ignored){}call.reject("Could not save PDF into Downloads: "+(e.getMessage()==null?e.getClass().getSimpleName():e.getMessage()),e);}
             }
             @PluginMethod public void deleteFile(PluginCall call) {
               if(Build.VERSION.SDK_INT<29){call.resolve(new JSObject());return;}
