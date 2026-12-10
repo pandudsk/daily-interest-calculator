@@ -1365,14 +1365,21 @@ function renderReportDetail(){
   area.innerHTML='';
   const previewPage=$('reportGeneratedStatementContent');
   const back=$('backFromGeneratedStatement');
-  if(previewPage){
-   previewPage.replaceChildren();
-   if(back){
-    back.type='button';
-    back.textContent='Back';
-    back.className='customer-detail-back statement-back';
-    back.setAttribute('aria-label','Back to statement period selection');
-   }
+  if(previewPage)previewPage.replaceChildren();
+  if(back){
+   back.type='button';
+   back.textContent='Back';
+   back.className='customer-detail-back statement-back';
+   back.setAttribute('aria-label','Back to statement period selection');
+   // Bind Back inside this customer-detail scope so it can safely restore the period controls.
+   back.onclick=e=>{
+    e?.preventDefault();e?.stopPropagation();
+    reportGenerationToken++;
+    if(preparedStatement){window.NativeShare?.disposeStatement?.(preparedStatement);preparedStatement=null;}
+    showPeriodChooser();
+    showTab('reportCustomerDetail');
+    window.scrollTo({top:0,left:0,behavior:'instant'});
+   };
   }
   const toolbar=document.createElement('div');
   toolbar.className='statement-toolbar';
@@ -1381,10 +1388,20 @@ function renderReportDetail(){
   toolbarActions.className='statement-toolbar-actions';
   toolbar.append(toolbarActions);
   area.append(toolbar);
-  toolbarActions.append(button('Share','',async()=>{try{await window.NativeShare.sharePrepared(preparedStatement)}catch(e){const reason=String(e?.name||'')+' '+String(e?.message||'')+' '+String(e?.code||'');if(!/abort|cancel|dismiss/i.test(reason)){console.error('Statement share failed',e);toast('Unable to share PDF')}}}));
+  toolbarActions.append(button('Share','',async()=>{
+   try{
+    if(!preparedStatement)throw new Error('No prepared statement is available. Please generate the preview again.');
+    if(!window.NativeShare?.sharePrepared)throw new Error('Android share service is unavailable. Please install the latest app build.');
+    await window.NativeShare.sharePrepared(preparedStatement);
+   }catch(e){
+    const reason=String(e?.name||'')+' '+String(e?.message||'')+' '+String(e?.code||'');
+    if(!/abort|cancel|dismiss/i.test(reason)){console.error('Statement share failed',e);toast(e?.message||'Unable to share PDF');}
+   }
+  }));
   toolbarActions.append(button('Download','',async()=>{
    const download=toolbarActions.querySelector('button:last-child');if(download){download.disabled=true;download.textContent='Saving…'}
    try{
+    if(!preparedStatement?.base64)throw new Error('No prepared PDF is available. Please generate the preview again.');
     if(!window.NativeBackupDownloads?.saveFile)throw new Error('PDF download service is unavailable. Please install the latest app build.');
     const selectedCustomer=(state.customers||[]).find(customer=>customer.id===reportSelectedId);
     const customerFileName=String(selectedCustomer?.name||preparedStatement.title?.replace(/^Daily Interest Statement - /,'')||'Customer').replace(/[\\/:*?"<>|]/g,'-').trim()||'Customer';
