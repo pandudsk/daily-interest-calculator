@@ -1364,26 +1364,19 @@ function renderReportDetail(){
   // Render the PDF on its dedicated page, separate from Ledger Summary and period controls.
   area.innerHTML='';
   const previewPage=$('reportGeneratedStatementContent');
-  const back=$('backFromGeneratedStatement');
   if(previewPage)previewPage.replaceChildren();
-  if(back){
-   back.type='button';
-   back.textContent='Back';
-   back.className='customer-detail-back statement-back';
-   back.setAttribute('aria-label','Back to statement period selection');
-   // Bind Back inside this customer-detail scope so it can safely restore the period controls.
-   back.onclick=e=>{
-    e?.preventDefault();e?.stopPropagation();
-    reportGenerationToken++;
-    if(preparedStatement){window.NativeShare?.disposeStatement?.(preparedStatement);preparedStatement=null;}
-    showPeriodChooser();
-    showTab('reportCustomerDetail');
-    window.scrollTo({top:0,left:0,behavior:'instant'});
-   };
-  }
+  const back=button('Back','customer-detail-back statement-back',e=>{
+   e?.preventDefault?.();e?.stopPropagation?.();
+   reportGenerationToken++;
+   if(preparedStatement){window.NativeShare?.disposeStatement?.(preparedStatement);preparedStatement=null;}
+   showPeriodChooser();
+   showTab('reportCustomerDetail');
+   window.scrollTo({top:0,left:0,behavior:'instant'});
+  });
+  back.setAttribute('aria-label','Back to statement period selection');
   const toolbar=document.createElement('div');
   toolbar.className='statement-toolbar';
-  if(back)toolbar.append(back);
+  toolbar.append(back);
   const toolbarActions=document.createElement('div');
   toolbarActions.className='statement-toolbar-actions';
   toolbar.append(toolbarActions);
@@ -1423,7 +1416,8 @@ function renderReportDetail(){
   if(previewPage&&area.parentElement!==previewPage)previewPage.append(area);
   showTab('reportGeneratedStatementPage');
  }
- actions.append(button('Preview Statement','',()=>{if(preparedStatement){window.NativeShare?.disposeStatement?.(preparedStatement);preparedStatement=null;reportGenerationToken++;}showPeriodChooser();showTab('reportCustomerDetail');window.scrollTo({top:0,left:0,behavior:'instant'});}));
+ // Show period selection immediately below Ledger Summary; no extra reveal button.
+ showPeriodChooser();
 }
 function statement(){let c=current();if(!c)return 'No customer selected';let d=$('calcDate').value||todayISO(),a=ledger(c,'credit',d),j=ledger(c,'debit',d),f=a.total-j.total;let lines=[`DAILY INTEREST STATEMENT - ${c.name}`,`As of ${fmtDate(d)}`,'',`Appulu principal: ${money(a.principal)}`,`Appulu interest: ${money(a.interest)}`,`Appulu with interest: ${money(a.total)}`,'',`Jamalu principal: ${money(j.principal)}`,`Jamalu interest: ${money(j.interest)}`,`Jamalu with interest: ${money(j.total)}`,'',`FINAL SETTLEMENT: ${money(f)}`,'','TRANSACTIONS'];c.transactions.slice().sort((x,y)=>x.date.localeCompare(y.date)).forEach(x=>lines.push(`${x.date} | ${x.type.toUpperCase()} | ${money(x.amount)}${x.description?' | '+x.description:''}`));return lines.join('\n')}function makeShareData(c,from,to){
  const previous=new Date(from+'T00:00:00');previous.setDate(previous.getDate()-1);const before=previous.getFullYear()+'-'+String(previous.getMonth()+1).padStart(2,'0')+'-'+String(previous.getDate()).padStart(2,'0');
