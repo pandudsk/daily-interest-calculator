@@ -826,7 +826,16 @@ main{width:100%!important;overflow-x:clip!important;overflow-y:visible!important
 #reportStatementPageContent .report-statement h3{margin-top:0}
 #reportStatementPageContent .pdf-preview-page{display:block;width:100%;height:auto;margin:12px auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 3px 12px #54248d14}
 
-</style></head><body class="auth-active">
+</style>
+<style id="shop-profile-build525-reference">
+.shop-profile-overlay{position:fixed;inset:0;z-index:1100;display:flex;align-items:stretch}
+.shop-profile-overlay.hidden{display:none!important}
+.shop-profile-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:0;background:#160d2280}
+.shop-profile-panel{position:relative;width:90vw;max-width:560px;height:100%;overflow:hidden;background:var(--bg);box-shadow:8px 0 30px #160d2233;display:flex;flex-direction:column;animation:shopPanelIn .22s ease-out}
+.shop-profile-panel{width:min(90vw,560px)}
+.header-logo{cursor:pointer}
+</style>
+</head><body class="auth-active">
 
 <div id="authGate" class="auth-gate">
  <section class="auth-card" id="registrationPage" aria-label="Registration page">
@@ -1267,7 +1276,7 @@ function showTab(id){closeAllExpandedCards();if(!['reports','reportCustomerDetai
  const photoSheet=$('shopPhotoActionSheet');
  if(photoSheet&&!photoSheet.classList.contains('hidden')){$('closeShopPhotoSheet')?.click();event?.preventDefault();return;}
  const shopOverlay=$('shopProfileOverlay');
- if(shopOverlay&&!shopOverlay.classList.contains('hidden')){$('closeShopProfileOverlay')?.click();event?.preventDefault();return;}
+ if(shopOverlay&&!shopOverlay.classList.contains('hidden')){window.closeShopProfileOverlay?.();event?.preventDefault();return;}
  const customerEdit=document.querySelector('.customer-edit-modal-overlay');
  if(customerEdit){customerEdit.querySelector('.customer-edit-modal-close')?.click();event?.preventDefault();return;}
  const danger=document.querySelector('.danger-confirm-overlay');
@@ -1554,23 +1563,12 @@ $('deleteAllBtn').onclick=async()=>{
   },true);
  }
  let previousBodyOverflow='';
- function open(){
-  if(!overlay)return;
-  overlay.classList.remove('hidden');
-  overlay.setAttribute('aria-hidden','false');
-  document.body.style.overflow='hidden';
- }
- function close(){
-  if(!overlay)return;
-  overlay.classList.add('hidden');
-  overlay.setAttribute('aria-hidden','true');
-  document.body.style.overflow='';
- }
- // Use the same simple, proven event wiring from Build #525.
+ function open(){if(!overlay)return;overlay.classList.remove('hidden');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
+ function close(){if(!overlay)return;overlay.classList.add('hidden');overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+ window.closeShopProfileOverlay=close;
  byId('headerLogoTap')?.addEventListener('click',open);
  byId('headerLogoTap')?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
  byId('shopProfileBackdrop')?.addEventListener('click',close);
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay?.classList.contains('hidden'))close();});
  // Track the gesture on the overlay itself so scrolling/nested cards cannot swallow the swipe.
  let shopSwipeStartX=0,shopSwipeStartY=0,shopSwipeTracking=false;
  overlay?.addEventListener('touchstart',event=>{const touch=event.changedTouches?.[0];shopSwipeTracking=!!touch&&!!touch.target?.closest?.('.shop-profile-panel');if(touch&&shopSwipeTracking){shopSwipeStartX=touch.clientX;shopSwipeStartY=touch.clientY;}},{passive:true,capture:true});
