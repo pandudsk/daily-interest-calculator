@@ -1550,6 +1550,8 @@ $('deleteAllBtn').onclick=async()=>{
 (function(){
  const byId=id=>document.getElementById(id);
  const overlay=byId('shopProfileOverlay');
+ // Keep the modal outside <main> so hidden sections or app rendering cannot suppress it.
+ if(overlay&&overlay.parentElement!==document.body)document.body.appendChild(overlay);
  const mounts=[['shopProfileCard','shopProfileMount'],['fileStorageCard','fileManagerMount']];
  mounts.forEach(([cardId,mountId])=>{const card=byId(cardId),mount=byId(mountId);if(card&&mount){mount.appendChild(card);card.open=false;}});
  const panelBody=overlay?.querySelector('.shop-profile-panel-body');
@@ -1563,8 +1565,8 @@ $('deleteAllBtn').onclick=async()=>{
   },true);
  }
  let previousBodyOverflow='';
- function open(){if(!overlay)return;overlay.classList.remove('hidden');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
- function close(){if(!overlay)return;overlay.classList.add('hidden');overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
+ function open(){if(!overlay)return;overlay.classList.remove('hidden');overlay.style.display='flex';overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
+ function close(){if(!overlay)return;overlay.classList.add('hidden');overlay.style.display='none';overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
  window.openShopProfileOverlay=open;
  window.closeShopProfileOverlay=close;
  byId('headerLogoTap')?.addEventListener('click',open);
