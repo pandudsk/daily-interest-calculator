@@ -1556,11 +1556,20 @@ $('deleteAllBtn').onclick=async()=>{
  let previousBodyOverflow='';
  function open(){if(!overlay)return;window.updateHeaderShopLogo?.();const headerLogo=byId('shopOverlayHeaderLogo');if(headerLogo){const photo=String(state?.profile?.photo||'');headerLogo.onerror=()=>{headerLogo.onerror=null;headerLogo.src='assets/app-icon.png';headerLogo.style.objectFit='contain';};headerLogo.src=photo||'assets/app-icon.png';headerLogo.alt=photo?'Shop profile photo':'Daily Khata Book logo';headerLogo.style.objectFit=photo?'cover':'contain';headerLogo.style.display='block';}const headerName=byId('shopOverlayHeaderName');if(headerName)headerName.textContent=state?.profile?.storeName?.trim()||'Shop Profile';previousBodyOverflow=document.body.style.overflow;overlay.classList.remove('hidden');overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
  function close(){if(!overlay||overlay.classList.contains('hidden'))return;overlay.classList.add('hidden');overlay.setAttribute('aria-hidden','true');document.body.style.overflow=previousBodyOverflow;}
- // Delegate in capture phase so taps on the logo image or its wrapper always open the overlay.
- document.addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null;if(target?.closest('#headerLogoTap')){event.preventDefault();open();}},true);
- document.addEventListener('keydown',event=>{const target=event.target instanceof Element?event.target:null;if(target?.closest('#headerLogoTap')&&(event.key==='Enter'||event.key===' ')){event.preventDefault();open();}},true);
- // Close only when the backdrop/empty overlay or the explicit close button is tapped; panel taps never dismiss it.
- overlay?.addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null;if(!target||target.closest('.shop-profile-panel'))return;if(target===byId('shopProfileBackdrop')||target===overlay||target.closest('#closeShopProfileOverlay')){event.preventDefault();event.stopPropagation();close();}},true);
+ // Bind directly to the actual header logo node for reliable Android WebView tap handling.
+ const logoTap=byId('headerLogoTap');
+ if(logoTap){
+  logoTap.style.pointerEvents='auto';
+  logoTap.style.cursor='pointer';
+  logoTap.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();open();});
+  logoTap.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});
+ }
+ // Backdrop, close button and Escape each close the overlay; taps inside the panel do not.
+ const backdrop=byId('shopProfileBackdrop');
+ const closeButton=byId('closeShopProfileOverlay');
+ backdrop?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();close();});
+ closeButton?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();close();});
+ overlay?.addEventListener('click',event=>{if(event.target===overlay){event.preventDefault();close();}});
  // Track the gesture on the overlay itself so scrolling/nested cards cannot swallow the swipe.
  let shopSwipeStartX=0,shopSwipeStartY=0,shopSwipeTracking=false;
  overlay?.addEventListener('touchstart',event=>{const touch=event.changedTouches?.[0];shopSwipeTracking=!!touch&&!!touch.target?.closest?.('.shop-profile-panel');if(touch&&shopSwipeTracking){shopSwipeStartX=touch.clientX;shopSwipeStartY=touch.clientY;}},{passive:true,capture:true});
