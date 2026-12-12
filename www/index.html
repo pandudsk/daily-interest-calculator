@@ -1530,7 +1530,7 @@ async function loadBackupArchive(){
 }
 ['backupDateFilter','backupCustomerFilter','backupSortMode','refreshBackupArchiveBtn'].forEach(id=>$(id)?.addEventListener(id==='refreshBackupArchiveBtn'?'click':'change',loadBackupArchive));
 $('backupCustomerFilter')?.addEventListener('input',()=>{clearTimeout(window.backupFilterTimer);window.backupFilterTimer=setTimeout(loadBackupArchive,250)});
-$('deleteAllBtn').onclick=async()=>{
+if($('deleteAllBtn'))$('deleteAllBtn').onclick=async()=>{
  if(!confirm(msg[lang].confirmAll))return;
  const failures=[];
  try{await window.KhataFileStore?.clearAll?.();}catch(error){failures.push('attachment database');console.error(error);}
@@ -1580,7 +1580,7 @@ $('deleteAllBtn').onclick=async()=>{
  overlay?.addEventListener('touchstart',event=>{if(event.target===overlay||event.target?.closest?.('#shopProfileBackdrop')){event.preventDefault();event.stopPropagation();}},{passive:false,capture:true});
  overlay?.addEventListener('click',event=>{if(event.target===overlay||event.target?.closest?.('#shopProfileBackdrop')){event.preventDefault();event.stopPropagation();close();}},true);
  overlay?.addEventListener('pointerup',event=>{if(event.target===overlay||event.target?.closest?.('#shopProfileBackdrop')){event.preventDefault();event.stopPropagation();close();}},true);
- byId('shopProfileBackdrop')?.addEventListener('click',close);
+ byId('shopProfileBackdrop')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();close();});
  // Track horizontal swipes starting anywhere on the overlay (panel OR dimmed backdrop).
  let shopSwipeStartX=0,shopSwipeStartY=0,shopSwipeTracking=false;
  overlay?.addEventListener('touchstart',event=>{const touch=event.changedTouches?.[0];shopSwipeTracking=!!touch;if(touch){shopSwipeStartX=touch.clientX;shopSwipeStartY=touch.clientY;}},{passive:true,capture:false});
@@ -1597,17 +1597,11 @@ $('deleteAllBtn').onclick=async()=>{
   }catch(error){console.error('Khata transfer share failed',error);toast('Could not start data transfer. '+(error?.message||''));}
   finally{if(button)button.disabled=false;}
  });
- byId('receiveTransferBtn')?.addEventListener('click',async()=>{
-  const button=byId('receiveTransferBtn');
-  if(button)button.disabled=true;
-  try{
-   if(!window.NativeBackupDownloads?.openQuickShareReceiver)throw new Error('Quick Share receiver bridge is unavailable. Please install the latest Android build.');
-   await window.NativeBackupDownloads.openQuickShareReceiver();
-   toast('Quick Share opened. Receive the backup from your other phone.');
-  }catch(error){
-   console.error('Open Quick Share receive settings failed:',error);
-   toast(error?.message||'Could not open Quick Share. Open it from Android Quick Settings.');
-  }finally{if(button)button.disabled=false;}
+ byId('receiveTransferBtn')?.addEventListener('click',()=>{
+  const restoreInput=byId('restoreFile');
+  if(!restoreInput){toast('Backup file picker is unavailable.');return;}
+  toast('Receive the JSON backup with Quick Share first, then select that file to restore it.');
+  restoreInput.click();
  });
  byId('openKhataFolderBtn')?.addEventListener('click',async()=>{
   const button=byId('openKhataFolderBtn');
