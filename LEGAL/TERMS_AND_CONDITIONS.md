@@ -2,7 +2,7 @@
 
 **Effective date:** 3 December 2026  
 **Developer:** Sathishkumar Dintakurthi  
-**Project / brand:** Dintakurthi's Finsol  
+**Project / brand:** Dintakurthi's Techsol  
 **Contact email:** pandudsk@gmail.com
 
 By installing or using Daily Khata Book, you agree to these terms.
@@ -51,7 +51,7 @@ To the extent permitted by applicable law, the app is provided on an "as is" and
 ## 10. Contact
 
 Developer: Sathishkumar Dintakurthi  
-Project: Dintakurthi's Finsol  
+Project: Dintakurthi's Techsol  
 Email: **pandudsk@gmail.com**
 
 These terms are a project draft, not a substitute for review by a qualified Indian legal professional before commercial or public release.
