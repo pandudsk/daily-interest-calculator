@@ -164,40 +164,32 @@ jobs:
             @PluginMethod public void openKhataFolder(PluginCall call) {
               try {
                 if (Build.VERSION.SDK_INT < 29) throw new Exception("Opening the shared Daily Khata Book folder requires Android 10 or later.");
-                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
-                intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                intent.addFlags(android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                intent.addFlags(android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                if (Build.VERSION.SDK_INT >= 26) {
-                  Uri initial = android.provider.DocumentsContract.buildTreeDocumentUri(
-                    "com.android.externalstorage.documents", "primary:Download/Daily Khata Book");
-                  intent.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, initial);
-                }
-                getActivity().startActivityForResult(intent, 7842);
-                JSObject result = new JSObject();
-                result.put("opened", true);
-                result.put("note", "Android folder picker opened at the Daily Khata Book location. Confirm the folder in the system picker.");
-                call.resolve(result);
-              } catch (Exception e) {
-                call.reject("Could not open Daily Khata Book in Android File Manager", e);
-              }
-            }
-            @PluginMethod public void openQuickShareReceiver(PluginCall call) {
-              try {
-                android.content.Intent intent = new android.content.Intent("com.google.android.gms.RECEIVE_NEARBY");
-                intent.setType("*/*");
-                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                Uri folder = android.provider.DocumentsContract.buildDocumentUri(
+                  "com.android.externalstorage.documents", "primary:Download/Daily Khata Book");
+                android.content.Intent view = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+                view.setDataAndType(folder, "vnd.android.document/directory");
+                view.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 android.content.pm.PackageManager pm = getContext().getPackageManager();
-                if (intent.resolveActivity(pm) == null) {
-                  throw new Exception("Quick Share is not available on this device.");
-                }
-                getActivity().startActivity(intent);
                 JSObject result = new JSObject();
-                result.put("opened", true);
-                result.put("destination", "Quick Share receive screen");
+                if (view.resolveActivity(pm) != null) {
+                  getActivity().startActivity(view);
+                  result.put("opened", true);
+                  result.put("destination", "Downloads/Daily Khata Book");
+                  result.put("mode", "file-manager");
+                } else {
+                  android.content.Intent picker = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
+                  picker.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                  picker.addFlags(android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                  picker.addFlags(android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                  picker.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, folder);
+                  getActivity().startActivityForResult(picker, 7842);
+                  result.put("opened", true);
+                  result.put("destination", "Downloads/Daily Khata Book");
+                  result.put("mode", "folder-picker-fallback");
+                }
                 call.resolve(result);
               } catch (Exception e) {
-                call.reject("Could not open the Quick Share receive screen. Check that Quick Share is available on this device.", e);
+                call.reject("Could not open Downloads/Daily Khata Book in Android File Manager", e);
               }
             }
             @PluginMethod public void ensureFolderStructure(PluginCall call) {
