@@ -3,7 +3,7 @@
 **Effective date:** 3 December 2026  
 **App:** Daily Khata Book  
 **Developer / data contact:** Sathishkumar Dintakurthi  
-**Project name:** Dintakurthi's Finsol  
+**Project name:** Dintakurthi's Techsol  
 **Contact email:** pandudsk@gmail.com
 
 ## 1. Scope
