@@ -1571,10 +1571,12 @@ $('deleteAllBtn').onclick=async()=>{
  window.closeShopProfileOverlay=close;
  byId('headerLogoTap')?.addEventListener('click',open);
  byId('headerLogoTap')?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});
+ // Close when the dimmed area outside the panel is tapped.
+ overlay?.addEventListener('click',event=>{if(event.target===overlay||event.target?.closest?.('#shopProfileBackdrop'))close();},true);
  byId('shopProfileBackdrop')?.addEventListener('click',close);
- // Track the gesture on the overlay itself so scrolling/nested cards cannot swallow the swipe.
+ // Track horizontal swipes starting anywhere on the overlay (panel OR dimmed backdrop).
  let shopSwipeStartX=0,shopSwipeStartY=0,shopSwipeTracking=false;
- overlay?.addEventListener('touchstart',event=>{const touch=event.changedTouches?.[0];shopSwipeTracking=!!touch&&!!touch.target?.closest?.('.shop-profile-panel');if(touch&&shopSwipeTracking){shopSwipeStartX=touch.clientX;shopSwipeStartY=touch.clientY;}},{passive:true,capture:true});
+ overlay?.addEventListener('touchstart',event=>{const touch=event.changedTouches?.[0];shopSwipeTracking=!!touch;if(touch){shopSwipeStartX=touch.clientX;shopSwipeStartY=touch.clientY;}},{passive:true,capture:true});
  overlay?.addEventListener('touchend',event=>{if(!shopSwipeTracking)return;shopSwipeTracking=false;const touch=event.changedTouches?.[0];if(!touch)return;const deltaX=touch.clientX-shopSwipeStartX,deltaY=touch.clientY-shopSwipeStartY;if(deltaX < -65 && Math.abs(deltaX)>Math.abs(deltaY)*1.25)close();},{passive:true,capture:true});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay?.classList.contains('hidden'))close();});
  byId('sendTransferBtn')?.addEventListener('click',async()=>{
