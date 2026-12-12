@@ -1565,7 +1565,7 @@ $('deleteAllBtn').onclick=async()=>{
   },true);
  }
  let previousBodyOverflow='';
- function open(){if(!overlay)return;overlay.classList.remove('hidden');overlay.style.display='flex';overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
+ function open(){if(!overlay)return;window.updateHeaderShopLogo?.();overlay.classList.remove('hidden');overlay.style.display='flex';overlay.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}
  function close(){if(!overlay)return;overlay.classList.add('hidden');overlay.style.display='none';overlay.setAttribute('aria-hidden','true');document.body.style.overflow='';}
  window.openShopProfileOverlay=open;
  window.closeShopProfileOverlay=close;
