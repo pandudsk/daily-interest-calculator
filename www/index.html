@@ -1194,7 +1194,7 @@ function reducingBalanceLedger(c,end){
  const cfg=c?.interest||{enabled:state.settings.enabled!==false,rate:state.settings.rate,compound:state.settings.compound};
  const daily=cfg.enabled===false?0:Number(cfg.rate??state.settings.rate)/100/30,annual=cfg.compound==='annual';
  let principal=0,accrued=0,interestTotal=0,totalAppulu=0,totalJamalu=0,rows=[],first=null,cursor=null;
- function accrue(to){while(cursor&&cursor<to){let next=to,anniversary=null;if(annual&&first){let n=1;while(addYears(first,n)<=cursor)n++;const candidate=addYears(first,n);if(candidate<=to){next=candidate;anniversary=candidate}}const days=dayDiff(cursor,next),opening=principal+accrued,int=principal*daily*days;accrued+=int;interestTotal+=int;const capitalized=anniversary?accrued:0;if(anniversary){principal+=accrued;accrued=0}rows.push({date:next,days,opening,interest:int,added:0,paid:0,capitalized,closing:principal+accrued,detail:anniversary?'Annual interest capitalized':'Interest accrued'});cursor=next}}
+ function accrue(to){while(cursor&&cursor<to){let next=to,anniversary=null;if(annual&&first){let n=1;while(addYears(first,n)<=cursor)n++;const candidate=addYears(first,n);if(candidate<=to){next=candidate;anniversary=candidate}}const days=dayDiff(cursor,next),opening=principal+accrued,int=Math.max(0,principal)*daily*days;accrued+=int;interestTotal+=int;const capitalized=anniversary?accrued:0;if(anniversary){principal+=accrued;accrued=0}rows.push({date:next,days,opening,interest:int,added:0,paid:0,capitalized,closing:principal+accrued,detail:anniversary?'Annual interest capitalized':'Interest accrued'});cursor=next}}
  for(const item of tx){if(!cursor){cursor=item.date;if(item.type==='credit'&&!first)first=item.date}else accrue(item.date);const amount=Number(item.amount),opening=principal+accrued;if(item.type==='credit'){if(!first)first=item.date;principal+=amount;totalAppulu+=amount;rows.push({date:item.date,days:0,opening,interest:0,added:amount,paid:0,closing:principal+accrued,detail:'Appulu added'})}else{totalJamalu+=amount;const interestPaid=Math.min(Math.max(0,accrued),amount);accrued-=interestPaid;principal-=amount-interestPaid;rows.push({date:item.date,days:0,opening,interest:0,added:0,paid:amount,closing:principal+accrued,detail:'Jamalu deducted from outstanding balance'})}}
  if(cursor&&cursor<end)accrue(end);
  return{rows,principal:totalAppulu,remainingPrincipal:principal,accruedInterest:accrued,interest:interestTotal,total:principal+accrued,first,days:first?dayDiff(first,end):0,totalAppulu,totalJamalu};
@@ -1324,16 +1324,17 @@ function renderReportDetail(){
  let c=state.customers.find(x=>x.id===reportSelectedId&&!x.closed),box=$('reportCustomerDetailContent');
  if(!c){box.classList.add('hidden');return}
  box.classList.remove('hidden');
- let d=$('calcDate').value||todayISO(),a=ledger(c,'credit',d),j=ledger(c,'debit',d),f=a.total-j.total;
+ const d=$('calcDate').value||todayISO(),result=reducingBalanceLedger(c,d);
  box.innerHTML='';
- let heading=document.createElement('h2');heading.textContent=c.name+' · Ledger Summary';box.append(heading);
+ let heading=document.createElement('h2');heading.textContent=c.name+' · Reducing Balance Statement';box.append(heading);
  let columns=document.createElement('div');columns.className='report-ledger-columns';
  function addLedgerColumn(title,items,kind){let col=document.createElement('section');col.className='report-ledger-column '+kind;let hh=document.createElement('h3');hh.textContent=title;col.append(hh);items.forEach(([k,v])=>{let el=document.createElement('div');el.className='metric '+kind;let key=document.createElement('div');key.className='k';key.textContent=k;let val=document.createElement('div');val.className='v';val.textContent=money(v);el.append(key,val);col.append(el)});columns.append(col)}
- addLedgerColumn('Appulu / Credit',[['Principal',a.principal],['Interest',a.interest],['Total with Interest',a.total]],'red');
- addLedgerColumn('Jamalu / Debit',[['Principal',j.principal],['Interest',j.interest],['Total with Interest',j.total]],'green');
+ addLedgerColumn('Account Summary',[['Total Appulu',result.totalAppulu],['Total Jamalu',result.totalJamalu],['Interest Accrued',result.interest]],'red');
+ addLedgerColumn('Outstanding Balance',[['Remaining Principal',result.remainingPrincipal],['Uncapitalized Interest',result.accruedInterest],['Final Outstanding',result.total]],'green');
  box.append(columns);
- let final=document.createElement('div');final.className='report-final-settlement metric total';let fk=document.createElement('div');fk.className='k';fk.textContent='Final Settlement';let fv=document.createElement('div');fv.className='v';fv.textContent=money(f);final.append(fk,fv);box.append(final);
- let note=document.createElement('p');note.className='muted';note.textContent=f>0?'Customer needs to pay':f<0?'Amount refundable to customer':'Settled';box.append(note);
+ let final=document.createElement('div');final.className='report-final-settlement metric total';let fk=document.createElement('div');fk.className='k';fk.textContent='Final Outstanding Balance';let fv=document.createElement('div');fv.className='v';fv.textContent=money(result.total);final.append(fk,fv);box.append(final);
+ let note=document.createElement('p');note.className='muted';note.textContent='Daily reducing balance · Annual compounding · As of '+fmtDate(d);box.append(note);
+ let ledgerWrap=document.createElement('div');ledgerWrap.className='tablewrap';let table=document.createElement('table');table.className='dashboard-report-table';table.innerHTML='<thead><tr><th>Date</th><th>Description</th><th>Days</th><th>Opening</th><th>Appulu</th><th>Interest</th><th>Jamalu</th><th>Closing</th></tr></thead><tbody>'+result.rows.map(r=>'<tr><td>'+reportDate(r.date)+'</td><td>'+escapeHtml(r.detail)+'</td><td>'+r.days+'</td><td>'+reportMoney(r.opening)+'</td><td>'+reportMoney(r.added)+'</td><td>'+reportMoney(r.interest)+'</td><td>'+reportMoney(r.paid)+'</td><td>'+reportMoney(r.closing)+'</td></tr>').join('')+'</tbody>';ledgerWrap.append(table);box.append(ledgerWrap);
  let actions=document.createElement('div');actions.className='actions no-print';
  const area=document.createElement('div');area.id='reportStatement';area.className='report-statement hidden';box.append(actions,area);
  function button(label,cls,fn){let b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}
