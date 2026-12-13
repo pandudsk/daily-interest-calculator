@@ -1448,8 +1448,8 @@ function statement(){let c=current();if(!c)return 'No customer selected';const d
  const appAdded=tx.filter(x=>x.type==='credit').reduce((s,x)=>s+Number(x.amount),0),jamAdded=tx.filter(x=>x.type==='debit').reduce((s,x)=>s+Number(x.amount),0);
  const appInterest=appClose.interest-appOpen.interest;
  const within=(rows)=>rows.filter(r=>r.date>=from&&r.date<=to);
- const appulu={...appClose,principal:appAdded,periodAdded:appAdded,interest:appInterest,opening:appOpen.total,closing:appClose.total,rows:within(appClose.rows).filter(r=>r.added>0||r.interest>0||r.capitalized>0)};
- const jamalu={principal:jamAdded,periodAdded:jamAdded,interest:0,opening:appOpen.total,closing:appClose.total,rows:within(appClose.rows).filter(r=>r.paid>0)};
+ const appulu={...appClose,principal:appAdded,periodAdded:appAdded,interest:appInterest,total:appAdded+appInterest,opening:appOpen.total,closing:appClose.total,rows:within(appClose.rows).filter(r=>r.added>0||r.interest>0||r.capitalized>0)};
+ const jamalu={principal:jamAdded,periodAdded:jamAdded,interest:0,total:jamAdded,opening:appOpen.total,closing:appClose.total,rows:within(appClose.rows).filter(r=>r.paid>0).map(r=>({...r,added:r.paid,detail:'Jamalu payment deducted'}))};
  const effectiveConfig=c.interest||state.settings;const interestEnabled=effectiveConfig.enabled!==false;const effectiveRate=interestEnabled?Number(effectiveConfig.rate??state.settings.rate)||0:0;
  return{customerName:c.name,customerPhone:c.phone||'',storeProfile:{...state.profile},periodStart:from,periodEnd:to,asOf:to,openingBalance:appOpen.total,closingBalance:appClose.total,rate:effectiveRate,interestEnabled,method:'Daily Reducing Balance with Annual Compounding',appulu,jamalu,transactions:tx};
 }
